@@ -1,0 +1,58 @@
+Method name: Qubit_dsDNA_BR,,,,,,,,,,,,
+Application: SparkControl,,,,V2.3,,,,,,,,
+Device: Spark,,,,,,,,,,,,
+,,,,,,,,,,,,
+Date:,,,,2026-01-15,,,,,,,,
+Time:,,,,10:00,,,,,,,,
+Plate,,,,[GRE96fb_µClear] - Greiner 96 Flat Black,,,,,,,,
+Lid lifter,,,,No lid,,,,,,,,
+Humidity Cassette,,,,No humidity cassette,,,,,,,,
+Smooth mode,,,,Not selected,,,,,,,,
+,,,,,,,,,,,,
+List of actions in this measurement script:,,,,,,,,,,,,
+Plate,,,,,,,,,,,,
+,Fluorescence Top Reading,,,,,Demo-Plate-1,,,,,,
+,,,,,,,,,,,,
+Name,,,,GRE96fb_µClear,,,,,,,,
+Plate layout,,,,,,,,,,,,
+Plate area,,,,A1-H12,,,,,,,,
+,,,,,,,,,,,,
+<>,1,2,3,4,5,6,7,8,9,10,11,12
+A,None,None,None,None,None,None,None,None,None,None,None,None
+B,None,None,None,None,None,None,None,None,None,None,None,None
+C,None,None,None,None,None,None,None,None,None,None,None,None
+D,None,None,None,None,None,None,None,None,None,None,None,None
+E,None,None,None,None,None,None,None,None,None,None,None,None
+F,None,None,None,None,None,None,None,None,None,None,None,None
+G,None,None,None,None,None,None,None,None,None,None,None,None
+H,None,None,None,None,None,None,None,None,None,None,None,None
+,,,,,,,,,,,,
+Mode,Fluorescence Top Reading,,,,,,,,,,,
+Name,Demo-Plate-1,,,,,,,,,,,
+Excitation,,,,Monochromator,,,,,,,,
+Excitation wavelength,,,,485,nm,,,,,,,
+Excitation bandwidth,,,,20,nm,,,,,,,
+Emission,,,,Monochromator,,,,,,,,
+Emission wavelength,,,,530,nm,,,,,,,
+Emission bandwidth,,,,20,nm,,,,,,,
+Gain,,,,90,Optimal,,,,,,,
+Mirror,,,,Automatic (Dichroic 510),,,,,,,,
+Number of flashes,,,,30,,,,,,,,
+Integration time,,,,40,µs,,,,,,,
+Z-Position,,,,20000,µm,,,,,,,
+Part of Plate,,,,A1-H12,,,,,,,,
+,,,,,,,,,,,,
+Start Time,,,,2026-01-15 10:00:00,,,,,,,,
+Temperature,,,,25.0,°C,,,,,,,
+,,,,,,,,,,,,
+<>,1,2,3,4,5,6,7,8,9,10,11,12
+A,2980,1480,4230,2230,780,1730,1980,2480,3480,5230,7480,2730
+B,1855,1355,2605,1605,2105,1230,2355,1980,1730,4480,2480,2230
+C,2230,3605,3105,2730,3980,2605,2480,18480,2480,3355,2855,2105
+D,1605,2855,1730,1855,4355,2855,1605,1230,2480,2105,3605,1230
+E,2480,2730,6230,2480,5980,1480,2230,3730,3480,1855,2855,1480
+F,2980,2230,2105,3355,1730,2230,905,4605,2730,4355,6480,1980
+G,7480,1605,3105,1980,1480,1680,5105,2480,3605,605,8480,480
+H,7980,3730,3105,470,2980,3105,2105,4480,3730,4730,2980,50480
+,,,,,,,,,,,,
+End Time,,,,2026-01-15 10:01:08,,,,,,,,

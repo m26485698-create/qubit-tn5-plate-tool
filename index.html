@@ -1,0 +1,3013 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qubit 浓度批量换算 &amp; Tn5 建库稀释方案工具（10ng / 40ng 离线单文件版）</title>
+<style>
+  :root {
+    --bg: #f3f6fa;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #dde4ee;
+    --border-strong: #c3cfe0;
+    --text: #162235;
+    --text-muted: #5a6b82;
+    --primary: #1b4370;
+    --primary-hover: #133256;
+    --accent: #0d7a6f;
+    --accent-hover: #095e55;
+    --pass-bg: #e3f5e8;
+    --pass-fg: #146331;
+    --warn-bg: #fff3cc;
+    --warn-fg: #8c5a00;
+    --err-bg: #fde2dc;
+    --err-fg: #a61c1c;
+    --over-bg: #f7b792;
+    --over-fg: #7a1900;
+    --std-bg: #e7ebf1;
+    --std-fg: #4a5a70;
+    --radius: 10px;
+    --shadow: 0 2px 10px rgba(22, 34, 53, 0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #16365c 0%, #1f4e78 60%, #0f6865 100%);
+    color: #fff;
+    padding: 18px 24px;
+    box-shadow: 0 3px 12px rgba(15, 36, 61, 0.18);
+  }
+  .topbar-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge-offline {
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .brand p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.86);
+  }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .container {
+    max-width: 1400px;
+    margin: 20px auto 52px;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+  }
+  .card-title {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-outline { background: #fff; color: var(--text); border-color: var(--border-strong); }
+  .btn-outline:hover:not(:disabled) { background: var(--surface-2); border-color: var(--primary); color: var(--primary); }
+  .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.28); }
+  .btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.24); }
+  .btn-danger-outline { background: #fff; color: #b42318; border-color: #f3c4be; }
+  .btn-danger-outline:hover:not(:disabled) { background: #fff3f1; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed #9fb5cf;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #f8fbff 0%, #f1f6fc 100%);
+    padding: 24px 20px;
+    text-align: center;
+    transition: all 0.18s ease;
+    cursor: pointer;
+  }
+  .dropzone.dragover { border-color: var(--accent); background: #eaf7f5; transform: scale(1.005); }
+  .dropzone-icon { font-size: 28px; line-height: 1; margin-bottom: 6px; }
+  .dropzone h3 { margin: 0 0 6px; font-size: 16px; color: var(--primary); }
+  .dropzone p { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); }
+  .drop-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+  /* Settings */
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .field input, .field select {
+    height: 34px;
+    padding: 4px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text);
+    background: #fff;
+    font-family: inherit;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(27, 67, 112, 0.14);
+  }
+  .formula-bar {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .formula-code { font-family: Consolas, "Courier New", monospace; color: var(--primary); font-weight: 600; }
+  .check-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; user-select: none; }
+
+  .lib-panel {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 9px;
+    background: #f5f9ff;
+    border: 1px solid #cdddf0;
+  }
+  .lib-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .lib-header-title { font-size: 14px; font-weight: 700; color: var(--primary); }
+  .mode-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mode-pill {
+    padding: 6px 13px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.14s;
+  }
+  .mode-pill:hover { border-color: var(--primary); }
+  .mode-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .lib-desc {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #3a4f6b;
+    background: #fff;
+    border: 1px solid #dce6f2;
+    border-radius: 6px;
+    padding: 8px 12px;
+    line-height: 1.65;
+  }
+
+  /* KPI */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .kpi .k-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .kpi .k-val { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--primary); font-variant-numeric: tabular-nums; }
+  .kpi .k-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .export-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .export-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Plate tabs */
+  .plate-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .plate-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .plate-tab:hover { border-color: var(--primary); }
+  .plate-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot-pass { background: #22a052; }
+  .dot-warn { background: #e59c00; }
+  .dot-err { background: #dc2626; }
+
+  .plate-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .seg-btn {
+    border: none;
+    background: #fff;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-family: inherit;
+  }
+  .seg-btn + .seg-btn { border-left: 1px solid var(--border-strong); }
+  .seg-btn.active { background: var(--primary); color: #fff; }
+
+  .matrix-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 780px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.matrix th, table.matrix td {
+    border: 1px solid #dfe6f0;
+    text-align: center;
+    padding: 7px 5px;
+    font-size: 13px;
+  }
+  table.matrix th { background: #e9eff8; color: var(--primary); font-weight: 700; user-select: none; }
+  table.matrix td.well-cell {
+    cursor: pointer;
+    position: relative;
+    min-width: 60px;
+    font-weight: 500;
+    transition: opacity 0.12s ease;
+  }
+  table.matrix td.well-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; z-index: 2; }
+  table.matrix td.well-cell.selected { outline: 2px solid #0d7a6f; outline-offset: -2px; z-index: 3; }
+  table.matrix td.dimmed { opacity: 0.22; }
+  table.matrix td.bin-hit { outline: 2px solid #162235; outline-offset: -2px; font-weight: 800; z-index: 2; }
+
+  .well-std { background: var(--std-bg) !important; color: var(--std-fg) !important; font-size: 11px !important; font-weight: 700 !important; }
+  .well-neg { background: var(--warn-bg) !important; color: var(--warn-fg) !important; font-weight: 700 !important; }
+  .well-below { background: #fff9e3 !important; color: #7c5c00 !important; }
+  .well-above { background: var(--err-bg) !important; color: var(--err-fg) !important; font-weight: 700 !important; }
+  .well-over { background: var(--over-bg) !important; color: var(--over-fg) !important; font-weight: 800 !important; }
+  .well-empty { background: #fafafa !important; color: #b0bac8 !important; }
+  .well-sub { display: block; font-size: 10px; opacity: 0.78; font-weight: 400; margin-top: 1px; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.16); display: inline-block; }
+
+  .well-inspector {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 13px;
+    align-items: center;
+  }
+  .well-inspector strong { color: var(--primary); }
+
+  /* 排枪按档位筛选条 */
+  .bin-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .bin-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 1px solid rgba(0,0,0,0.18);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #162235;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .bin-chip:hover { transform: translateY(-1px); }
+  .bin-chip.active { outline: 2px solid #162235; box-shadow: 0 2px 6px rgba(0,0,0,0.16); }
+
+  .lib-stats-bar {
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #f5f9f8;
+    border: 1px solid #cce3de;
+    font-size: 13px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .step-block { margin-bottom: 16px; }
+  .step-block:last-child { margin-bottom: 0; }
+  .step-block-hdr {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* QC Table */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  table.data-table th, table.data-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  table.data-table th { background: #eef3f9; color: var(--primary); font-weight: 700; }
+  table.data-table tr:hover td { background: #f6f9fd; }
+  table.data-table tr.active-row td { background: #ebf3fc; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+  .pill-pass { background: var(--pass-bg); color: var(--pass-fg); }
+  .pill-warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .pill-err { background: var(--err-bg); color: var(--err-fg); }
+
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    background: #162235;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 26, 42, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 900;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 780px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  }
+  .modal h3 { margin: 0 0 8px; color: var(--primary); font-size: 16px; }
+  .modal textarea {
+    width: 100%;
+    height: 260px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    padding: 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    resize: vertical;
+  }
+  .modal-footer { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; }
+  .hidden { display: none !important; }
+  .notice-box {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 7px;
+    background: #fff7e6;
+    border: 1px solid #f4d28b;
+    color: #7c5200;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>
+        Qubit 浓度换算 &amp; Tn5 建库稀释方案工具
+        <span class="badge-offline">100% 纯本地离线 · 10ng / 40ng 一站式</span>
+      </h1>
+      <p>直接拖入 Tecan Spark 原始 .xlsx（或已换算浓度表），自动跳过 Plate layout、均值填充 S0/S1，并一键生成带颜色分档的 6 步建库稀释表（20 µL 原液 → 7 µL 进反应）</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-ghost" id="btnLoadDemo">加载示例数据（Demo-Plate-1）</button>
+      <button class="btn btn-ghost" id="btnOpenPaste">粘贴表格文本</button>
+      <button class="btn btn-ghost" id="btnClearAll">清空全部</button>
+      <a class="btn btn-ghost" href="https://github.com/m26485698-create/qubit-tn5-plate-tool" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">GitHub ↗</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- 1. 导入区 -->
+  <section class="card">
+    <div class="dropzone" id="dropzone">
+      <div class="dropzone-icon">🧪</div>
+      <h3>将多个酶标仪原始表格（或已换算浓度表）直接拖到这里</h3>
+      <p>支持直接拖入多个 Tecan Spark 原始 <code>.xlsx</code>（自动过滤 <code>Plate layout</code>、识别仪器自定义 <code>Name</code>），也支持 <code>.csv / .tsv / .txt</code></p>
+      <div class="drop-buttons">
+        <button type="button" class="btn btn-primary" id="btnPickFiles">选择多个表格文件</button>
+        <button type="button" class="btn btn-accent" id="btnPickFolder">选择整个文件夹</button>
+      </div>
+      <input type="file" id="fileInput" multiple accept=".xlsx,.csv,.tsv,.txt" class="hidden">
+      <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden">
+    </div>
+    <div id="skipNotice" class="notice-box hidden"></div>
+  </section>
+
+  <!-- 2. 参数设置（Qubit 换算 + 建库稀释方案） -->
+  <section class="card">
+    <div class="card-title">
+      <span>Step A · 输入数据类型与 Qubit 浓度换算参数</span>
+      <div class="seg-group" id="inputTypeGroup">
+        <button type="button" class="seg-btn active" data-type="rfu">酶标仪原始荧光 (RFU → 算浓度 → 稀释)</button>
+        <button type="button" class="seg-btn" data-type="conc">已换算浓度表 (ng/µL → 直接算稀释)</button>
+      </div>
+    </div>
+
+    <div id="qubitSettingsWrap">
+      <div class="settings-grid">
+        <div class="field">
+          <label for="selKit">试剂盒预设</label>
+          <select id="selKit">
+            <option value="br" selected>Qubit dsDNA BR (S1=100)</option>
+            <option value="hs">Qubit dsDNA HS (S1=10)</option>
+            <option value="custom">自定义参数</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inpStdConc">标品 S1 浓度 (ng/µL)</label>
+          <input type="number" id="inpStdConc" value="100" step="any" min="0.001">
+        </div>
+        <div class="field">
+          <label for="inpStdVol">标品加入体积 (µL)</label>
+          <input type="number" id="inpStdVol" value="10" step="any" min="0.001">
+        </div>
+        <div class="field">
+          <label for="inpSampleVol">样品加入体积 (µL)</label>
+          <input type="number" id="inpSampleVol" value="5" step="any" min="0.001">
+        </div>
+        <div class="field">
+          <label for="inpBlankWell">S0 空白孔</label>
+          <input type="text" id="inpBlankWell" value="G12" placeholder="如 G12 或 G11,G12">
+        </div>
+        <div class="field">
+          <label for="inpStdWell">S1 标品孔</label>
+          <input type="text" id="inpStdWell" value="H12" placeholder="如 H12 或 H11,H12">
+        </div>
+        <div class="field">
+          <label for="selNameMode">板名识别方式</label>
+          <select id="selNameMode">
+            <option value="auto" selected>自动 (单元格 / 仪器Name / 文件名)</option>
+            <option value="filename">强制用文件名</option>
+            <option value="cell">优先单元格 / 仪器Name</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inpDecimals">浓度小数位</label>
+          <input type="number" id="inpDecimals" value="2" min="0" max="4" step="1">
+        </div>
+      </div>
+
+      <div class="formula-bar">
+        <div>
+          换算公式：<span class="formula-code" id="formulaText">C = (F - G12) / (H12 - G12) × 200</span>
+          <span style="color: var(--text-muted); margin-left: 8px;" id="linearRangeText"></span>
+        </div>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+          <label class="check-inline">
+            <input type="checkbox" id="chkFillStdMean" checked>
+            用整板均值填充 S0/S1 孔位
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="chkClipZero">
+            负值截断为 0
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="chkHeatmap" checked>
+            浓度热图着色
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step B: Tn5 建库稀释方案设置 -->
+    <div class="lib-panel">
+      <div class="lib-header">
+        <span class="lib-header-title">Step B · Tn5 建库均一化稀释方案（离散加水档位 · 彩色分档）</span>
+        <div class="mode-pills" id="libModeGroup">
+          <button type="button" class="mode-pill active" data-lib="40ng">40 ng 方案（标准 10 µL 片段化）</button>
+          <button type="button" class="mode-pill" data-lib="10ng">10 ng 方案（低投入 / S601 档）</button>
+          <button type="button" class="mode-pill" data-lib="off">关闭（仅换算浓度）</button>
+        </div>
+      </div>
+
+      <div id="libParamGrid" class="settings-grid">
+        <div class="field">
+          <label for="inpOrigUl">稀释板吸取原液体积 (µL)</label>
+          <input type="number" id="inpOrigUl" value="20" step="1" min="5" max="100">
+        </div>
+        <div class="field">
+          <label for="inpDnaVolUl">反应内 DNA 总体积 (µL)</label>
+          <select id="inpDnaVolUl">
+            <option value="7" selected>7.0 µL（标准 10 µL 体系：2 Buffer + 7 DNA + 1 酶）</option>
+            <option value="6">6.0 µL（2× 酶量体系：2 Buffer + 6 DNA + 2 酶）</option>
+            <option value="6.9">6.9 µL（经典 40 ng 兼容体系）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selWaterBinsPreset">允许加水档位 (µL)</label>
+          <select id="selWaterBinsPreset">
+            <option value="full" selected>标准 15 档 (0,6,10,16,20,30,40,60,80,100,120,140,160,180,200)</option>
+            <option value="classic">经典 9 档 (0,6,10,16,20,30,40,60,100)</option>
+          </select>
+        </div>
+      </div>
+      <div class="lib-desc" id="libRuleDesc"></div>
+    </div>
+  </section>
+
+  <!-- 3. 结果区 -->
+  <div id="resultsArea" class="hidden" style="display:flex; flex-direction:column; gap:18px;">
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <!-- 导出条 -->
+    <section class="card">
+      <div class="export-bar">
+        <div>
+          <strong style="color:var(--primary); font-size:15px;">批量导出结果</strong>
+          <span style="font-size:12px; color:var(--text-muted); margin-left:8px;" id="exportHint"></span>
+        </div>
+        <div class="export-btns">
+          <button class="btn btn-accent" id="btnExportProtocolXlsx">⬇ 导出建库稀释方案 Excel（浓度 + 6步彩色表 + 说明）</button>
+          <button class="btn btn-primary" id="btnExportConcXlsx">⬇ 仅导出浓度汇总 Excel</button>
+          <button class="btn btn-outline" id="btnExportLongCsv">⬇ 导出长表 CSV</button>
+          <button class="btn btn-outline" id="btnExportQcCsv">⬇ 导出质控 QC CSV</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 板子切换 + 浓度矩阵 -->
+    <section class="card">
+      <div class="card-title">
+        <span>96孔板浓度预览（第 1~9 行）</span>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" id="btnRenamePlate">重命名当前板</button>
+          <button class="btn btn-outline btn-sm" id="btnCopyMatrix">复制浓度矩阵</button>
+          <button class="btn btn-danger-outline btn-sm" id="btnDeletePlate">移除当前板</button>
+        </div>
+      </div>
+
+      <div class="plate-tabs" id="plateTabs"></div>
+
+      <div class="plate-toolbar">
+        <div id="plateMetaSummary" style="font-size:13px; color:var(--text-muted);"></div>
+        <div class="seg-group" id="concViewGroup">
+          <button type="button" class="seg-btn active" data-mode="conc">DNA 浓度 (ng/µL)</button>
+          <button type="button" class="seg-btn" data-mode="rfu" id="btnViewRfu">原始荧光 (RFU)</button>
+        </div>
+      </div>
+
+      <div class="matrix-wrap">
+        <table class="matrix" id="matrixTable"></table>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><span class="swatch" style="background:#e7ebf1;"></span>标准品孔位 (S0/S1 · 默认以整板均值填充)</span>
+        <span class="legend-item"><span class="swatch" style="background:#fff3cc;"></span>&lt;= 0 (CK / 空白 / 极低)</span>
+        <span class="legend-item"><span class="swatch" style="background:#fff9e3;"></span>低于试剂盒线性下限</span>
+        <span class="legend-item"><span class="swatch" style="background:#fde2dc;"></span>高于标品 S1 上限</span>
+        <span class="legend-item"><span class="swatch" style="background:#f7b792;"></span>OVER 荧光饱和</span>
+      </div>
+
+      <div class="well-inspector" id="wellInspector">
+        <span>点击或悬停任意孔位，查看该孔荧光值、DNA 浓度以及完整的建库 6 步加样操作。</span>
+      </div>
+    </section>
+
+    <!-- 建库稀释 6 步彩色操作表 -->
+    <section class="card" id="libProtocolCard">
+      <div class="card-title">
+        <span id="libCardTitle">建库 6 步彩色稀释操作表</span>
+        <div class="seg-group" id="stepViewGroup">
+          <button type="button" class="seg-btn active" data-step="water">步骤1: 加水(彩色)</button>
+          <button type="button" class="seg-btn" data-step="take">步骤2: 取DNA</button>
+          <button type="button" class="seg-btn" data-step="topup">步骤3: 补水</button>
+          <button type="button" class="seg-btn" data-step="ng">步骤4: 投入ng</button>
+          <button type="button" class="seg-btn" data-step="tte">步骤5: TTE酶</button>
+          <button type="button" class="seg-btn" data-step="tier">档位/备注</button>
+          <button type="button" class="seg-btn" data-step="all">全部6表展开</button>
+        </div>
+      </div>
+
+      <div class="lib-stats-bar" id="libStatsBar"></div>
+      <div class="bin-filter-bar" id="binFilterBar"></div>
+      <div id="libStepsContainer"></div>
+    </section>
+
+    <!-- 全部板 QC 汇总表 -->
+    <section class="card">
+      <div class="card-title">
+        <span>全部酶标板质控与建库统计汇总（点击任意行快速切换查看）</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="qcTable"></table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- 粘贴弹窗 -->
+<div class="modal-backdrop" id="pasteModal">
+  <div class="modal">
+    <h3>粘贴表格文本（支持 Spark 原始 CSV / TSV 或已换算浓度矩阵）</h3>
+    <p style="margin:0 0 10px; font-size:13px; color:var(--text-muted);">
+      如果粘贴的是已换算的 DNA 浓度矩阵（而非原始荧光值），请记得把页面上方切换到「已换算浓度表」模式：
+    </p>
+    <textarea id="pasteTextarea" placeholder="直接粘贴 Tecan Spark 导出内容，或从 Excel 复制的 8×12 矩阵..."></textarea>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="btnCancelPaste">取消</button>
+      <button class="btn btn-primary" id="btnConfirmPaste">解析并导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const ROWS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const COLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const PLACEHOLDER_LABELS = new Set(['', '<>', 'none', 'null', 'plate', 'well', 'row', 'rows', 'id', 'sample']);
+  const GENERIC_SHEETS = new Set(['sheet1', 'sheet 1', 'result sheet', 'results', 'data', 'table1']);
+  const GENERIC_SPARK_LABEL_RE = /^(label\s*\d*|fluorescence.*|default|gre\d+.*|plate\s*\d*|none)$/i;
+
+  const KIT_PRESETS = {
+    br: { stdConc: 100, stdVol: 10, minAssayNg: 2.0 },
+    hs: { stdConc: 10, stdVol: 10, minAssayNg: 0.2 },
+  };
+
+  const WATER_BINS_PRESETS = {
+    full: [0, 6, 10, 16, 20, 30, 40, 60, 80, 100, 120, 140, 160, 180, 200],
+    classic: [0, 6, 10, 16, 20, 30, 40, 60, 100],
+  };
+
+  // 离散加水档位配色表（按加水量区分颜色，方便同色批量加样）
+  const WATER_COLOR_HEX = {
+    0: 'FFFFFF',
+    6: 'FFFF99',
+    10: 'C6EFCE',
+    16: 'ADD8E6',
+    20: 'B0E0E6',
+    30: 'FFC0CB',
+    40: 'FFDAB9',
+    60: 'E6E6FA',
+    80: 'FFE4B5',
+    100: 'DDA0DD',
+    120: 'B0C4DE',
+    140: '98FB98',
+    160: 'F0E68C',
+    180: 'E0FFFF',
+    200: 'F5DEB3',
+    CK: 'D3D3D3',
+    '浓度过高': 'FFC7CE',
+    '错误值': 'FFC7CE',
+  };
+  const TIER_SPECIAL_HEX = {
+    LOW: 'FFEB9C',
+    FAIL: 'FFC7CE',
+    DIRECT: 'DDEBF7',
+    ULTRA: 'FCE4D6',
+    CK: 'D3D3D3',
+  };
+
+  const state = {
+    inputType: 'rfu', // 'rfu' | 'conc'
+    libMode: '40ng',  // '40ng' | '10ng' | 'off'
+    rawFiles: [],
+    platesRaw: [],
+    results: [],
+    activeIndex: 0,
+    concViewMode: 'conc', // 'conc' | 'rfu'
+    stepViewMode: 'water', // 'water' | 'take' | 'topup' | 'ng' | 'tte' | 'tier' | 'all'
+    activeWaterFilter: null, // null or water bin value
+    selectedWell: null,
+    skipped: [],
+  };
+
+  const $ = (id) => document.getElementById(id);
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+  function roundN(x, d) {
+    const p = 10 ** d;
+    return Math.round((x + Number.EPSILON) * p) / p;
+  }
+  function mean(arr) { return arr.reduce((a, b) => a + b, 0) / arr.length; }
+  function median(arr) {
+    const s = [...arr].sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+  function stdev(arr) {
+    if (arr.length < 2) return 0;
+    const m = mean(arr);
+    return Math.sqrt(arr.reduce((s, x) => s + (x - m) ** 2, 0) / (arr.length - 1));
+  }
+
+  // =========================================================================
+  // 1. 纯本地零依赖 ZIP 读取器（支持 STORE & DEFLATE）+ XLSX XML 解析器
+  // =========================================================================
+  async function readZipEntries(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer);
+    const view = new DataView(arrayBuffer);
+    const td = new TextDecoder('utf-8');
+
+    const minOff = Math.max(0, bytes.length - 65557);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= minOff; i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('不是有效的 .xlsx (ZIP) 文件');
+
+    const totalEntries = view.getUint16(eocd + 10, true);
+    const cdOffset = view.getUint32(eocd + 16, true);
+    const map = new Map();
+
+    let pos = cdOffset;
+    for (let i = 0; i < totalEntries; i++) {
+      if (pos + 46 > bytes.length || view.getUint32(pos, true) !== 0x02014b50) break;
+      const method = view.getUint16(pos + 10, true);
+      const compSize = view.getUint32(pos + 20, true);
+      const nameLen = view.getUint16(pos + 28, true);
+      const extraLen = view.getUint16(pos + 30, true);
+      const commentLen = view.getUint16(pos + 32, true);
+      const localHeaderOffset = view.getUint32(pos + 42, true);
+      const name = td.decode(bytes.subarray(pos + 46, pos + 46 + nameLen)).replace(/\\/g, '/');
+      map.set(name.toLowerCase(), { rawName: name, method, compSize, localHeaderOffset });
+      pos += 46 + nameLen + extraLen + commentLen;
+    }
+
+    function lookup(entryName) {
+      return map.get(String(entryName || '').replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase());
+    }
+
+    async function readText(entryName) {
+      const entry = lookup(entryName);
+      if (!entry) return null;
+      const lh = entry.localHeaderOffset;
+      if (view.getUint32(lh, true) !== 0x04034b50) throw new Error(`ZIP 条目头损坏: ${entryName}`);
+      const lhNameLen = view.getUint16(lh + 26, true);
+      const lhExtraLen = view.getUint16(lh + 28, true);
+      const dataStart = lh + 30 + lhNameLen + lhExtraLen;
+      const compSlice = bytes.subarray(dataStart, dataStart + entry.compSize);
+
+      let outBytes;
+      if (entry.method === 0) outBytes = compSlice;
+      else if (entry.method === 8) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('当前浏览器版本过旧，不支持内置 ZIP 解压，请使用新版 Edge / Chrome / Firefox');
+        }
+        const ds = new DecompressionStream('deflate-raw');
+        const stream = new Blob([compSlice]).stream().pipeThrough(ds);
+        outBytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      } else {
+        throw new Error(`不支持的 ZIP 压缩方式: ${entry.method}`);
+      }
+      return td.decode(outBytes);
+    }
+
+    return { has: (k) => Boolean(lookup(k)), readText };
+  }
+
+  function normZipTarget(target) {
+    const clean = String(target || '').replace(/\\/g, '/');
+    const raw = clean.startsWith('/') ? clean.slice(1) : `xl/${clean}`;
+    const parts = [];
+    for (const seg of raw.split('/')) {
+      if (!seg || seg === '.') continue;
+      if (seg === '..') parts.pop();
+      else parts.push(seg);
+    }
+    return parts.join('/');
+  }
+
+  function colLettersToIndex(letters) {
+    let idx = 0;
+    for (let i = 0; i < letters.length; i++) {
+      const c = letters.charCodeAt(i);
+      if (c >= 65 && c <= 90) idx = idx * 26 + (c - 64);
+      else if (c >= 97 && c <= 122) idx = idx * 26 + (c - 96);
+    }
+    return idx - 1;
+  }
+
+  function parseXml(xmlText) {
+    const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length > 0) throw new Error('XML 解析失败');
+    return doc;
+  }
+
+  function getByLocalName(parent, localName) {
+    return Array.from(parent.getElementsByTagNameNS('*', localName));
+  }
+
+  async function parseXlsxFile(arrayBuffer) {
+    const zip = await readZipEntries(arrayBuffer);
+    const sharedStrings = [];
+    if (zip.has('xl/sharedStrings.xml')) {
+      const ssDoc = parseXml(await zip.readText('xl/sharedStrings.xml'));
+      for (const si of getByLocalName(ssDoc, 'si')) {
+        sharedStrings.push(getByLocalName(si, 't').map((t) => t.textContent || '').join(''));
+      }
+    }
+
+    const relMap = new Map();
+    if (zip.has('xl/_rels/workbook.xml.rels')) {
+      const relDoc = parseXml(await zip.readText('xl/_rels/workbook.xml.rels'));
+      for (const rel of getByLocalName(relDoc, 'Relationship')) {
+        relMap.set(rel.getAttribute('Id'), normZipTarget(rel.getAttribute('Target')));
+      }
+    }
+
+    const wbText = await zip.readText('xl/workbook.xml');
+    if (!wbText) throw new Error('缺少 xl/workbook.xml');
+    const wbDoc = parseXml(wbText);
+    const sheets = [];
+
+    for (const sh of getByLocalName(wbDoc, 'sheet')) {
+      const sname = sh.getAttribute('name') || 'Sheet1';
+      let rid = sh.getAttribute('r:id')
+        || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')
+        || '';
+      if (!rid && sh.attributes) {
+        for (const attr of Array.from(sh.attributes)) {
+          if (attr.localName === 'id') { rid = attr.value; break; }
+        }
+      }
+      const target = relMap.get(rid);
+      if (!target || !zip.has(target)) continue;
+
+      const sDoc = parseXml(await zip.readText(target));
+      const rowMap = new Map();
+      let maxRow = 0, maxCol = 0, curRowIdx = 0;
+
+      for (const rowEl of getByLocalName(sDoc, 'row')) {
+        const rAttr = rowEl.getAttribute('r');
+        const rowIdx = rAttr && /^\d+$/.test(rAttr) ? parseInt(rAttr, 10) - 1 : curRowIdx;
+        curRowIdx = rowIdx + 1;
+        if (!rowMap.has(rowIdx)) rowMap.set(rowIdx, new Map());
+        const cMap = rowMap.get(rowIdx);
+        let curColIdx = 0;
+
+        for (const cEl of Array.from(rowEl.children)) {
+          if (cEl.localName !== 'c') continue;
+          const ref = cEl.getAttribute('r') || '';
+          const m = ref.match(/^([A-Za-z]+)/);
+          const colIdx = m ? colLettersToIndex(m[1]) : curColIdx;
+          curColIdx = colIdx + 1;
+
+          const t = cEl.getAttribute('t') || '';
+          let val = null;
+          if (t === 's') {
+            const vEl = getByLocalName(cEl, 'v')[0];
+            if (vEl && vEl.textContent !== '') {
+              const sIdx = parseInt(vEl.textContent, 10);
+              val = sIdx >= 0 && sIdx < sharedStrings.length ? sharedStrings[sIdx] : '';
+            }
+          } else if (t === 'inlineStr') {
+            val = getByLocalName(cEl, 't').map((x) => x.textContent || '').join('');
+          } else {
+            const vEl = getByLocalName(cEl, 'v')[0];
+            if (vEl && vEl.textContent !== '') {
+              const raw = vEl.textContent;
+              if (t === 'str' || t === 'e') val = raw;
+              else if (t === 'b') val = raw === '1';
+              else {
+                const n = Number(raw);
+                val = Number.isFinite(n) ? n : raw;
+              }
+            }
+          }
+          if (val !== null) {
+            cMap.set(colIdx, val);
+            if (rowIdx + 1 > maxRow) maxRow = rowIdx + 1;
+            if (colIdx + 1 > maxCol) maxCol = colIdx + 1;
+          }
+        }
+      }
+
+      const grid = [];
+      for (let r = 0; r < maxRow; r++) {
+        const cMap = rowMap.get(r);
+        const arr = new Array(maxCol).fill(null);
+        if (cMap) for (const [c, v] of cMap.entries()) arr[c] = v;
+        grid.push(arr);
+      }
+      sheets.push({ name: sname, grid });
+    }
+    return sheets;
+  }
+
+  function parseCsvLine(line, delimiter) {
+    const out = [];
+    let cur = '', inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = false;
+        } else cur += ch;
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === delimiter) { out.push(cur); cur = ''; }
+        else cur += ch;
+      }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  function parseDelimitedText(text, fileName) {
+    const cleaned = text.replace(/^\uFEFF/, '');
+    const lines = cleaned.split(/\r?\n/);
+    const sample = lines.slice(0, 30).join('\n');
+    const isCsv = fileName.toLowerCase().endsWith('.csv');
+    let delimiter = null;
+    if (isCsv) delimiter = ',';
+    else if (sample.includes('\t')) delimiter = '\t';
+    else if (sample.includes(',')) delimiter = ',';
+
+    const grid = lines.map((line) => {
+      if (!line.trim()) return [];
+      if (delimiter) return parseCsvLine(line, delimiter);
+      return line.trim().split(/\s+/);
+    });
+    return [{ name: fileName.replace(/\.[^.]+$/, '') || 'Pasted', grid }];
+  }
+
+  // =========================================================================
+  // 2. 纯本地零依赖多 Sheet 带样式 XLSX 生成器（支持完整 6 步彩色建库表）
+  // =========================================================================
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function buildZipStore(files) {
+    const te = new TextEncoder();
+    const now = new Date();
+    const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+    const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+    const localParts = [], centralParts = [];
+    let offset = 0;
+
+    for (const f of files) {
+      const nameBytes = te.encode(f.name);
+      const data = f.data;
+      const crc = crc32(data);
+
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+      localParts.push(lh, data);
+
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+      centralParts.push(ch);
+
+      offset += lh.length + data.length;
+    }
+
+    const cdSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    const out = new Uint8Array(offset + cdSize + 22);
+    let p = 0;
+    for (const part of localParts) { out.set(part, p); p += part.length; }
+    for (const part of centralParts) { out.set(part, p); p += part.length; }
+    out.set(eocd, p);
+    return out;
+  }
+
+  function xmlEsc(str) {
+    return String(str)
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
+  function colIndexToLetters(idx) {
+    let n = idx + 1, s = '';
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      s = String.fromCharCode(65 + rem) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+
+  function sanitizeSheetName(name, used) {
+    const cleaned = String(name || 'Plate').replace(/[\[\]:*?/\\]/g, '_').trim() || 'Plate';
+    const base = cleaned.slice(0, 31);
+    let cand = base, i = 2;
+    while (used.has(cand.toLowerCase())) {
+      const suf = `_${i++}`;
+      cand = base.slice(0, 31 - suf.length) + suf;
+    }
+    used.add(cand.toLowerCase());
+    return cand;
+  }
+
+  function buildStyledXlsx(results, cfg, includeProtocol) {
+    const te = new TextEncoder();
+    const ssMap = new Map();
+    const ssList = [];
+    function internStr(str) {
+      const s = String(str);
+      if (ssMap.has(s)) return ssMap.get(s);
+      const id = ssList.length;
+      ssMap.set(s, id);
+      ssList.push(s);
+      return id;
+    }
+
+    // 动态注册 Fill 和 Style，保持 styles.xml 精确无冗余
+    const fillHexList = [null, null]; // index 0=none, 1=gray125
+    const fillIndexMap = new Map();
+    function getFillId(hex) {
+      if (!hex || hex.toUpperCase() === 'FFFFFF') return 0;
+      const key = hex.toUpperCase();
+      if (fillIndexMap.has(key)) return fillIndexMap.get(key);
+      const id = fillHexList.length;
+      fillHexList.push(key);
+      fillIndexMap.set(key, id);
+      return id;
+    }
+
+    // 预定义常用 style builder
+    const xfList = [{ numFmtId: 0, fontId: 0, fillId: 0, borderId: 0, align: null, wrap: false }]; // s=0
+    const xfMap = new Map();
+    function getStyle({ numFmtId = 0, fontId = 0, fillHex = null, borderId = 1, align = 'center', wrap = false } = {}) {
+      const fillId = getFillId(fillHex);
+      const key = `${numFmtId}|${fontId}|${fillId}|${borderId}|${align || ''}|${wrap ? 1 : 0}`;
+      if (xfMap.has(key)) return xfMap.get(key);
+      const id = xfList.length;
+      xfList.push({ numFmtId, fontId, fillId, borderId, align, wrap });
+      xfMap.set(key, id);
+      return id;
+    }
+
+    const ST_NAVY_HDR = getStyle({ fontId: 1, fillHex: '1F4E78', borderId: 1, align: 'center' });
+    const ST_PLATE_HDR = getStyle({ fontId: 2, fillHex: 'D9E1F2', borderId: 1, align: 'center' });
+    const ST_SEC_TITLE = getStyle({ fontId: 2, fillHex: 'EDF2F8', borderId: 0, align: 'left' });
+    const ST_TEXT_C = getStyle({ fontId: 0, borderId: 1, align: 'center' });
+    const ST_TEXT_L = getStyle({ fontId: 0, borderId: 1, align: 'left' });
+    const ST_NOTE = getStyle({ fontId: 3, borderId: 0, align: 'left' });
+    const ST_CONC = getStyle({ numFmtId: 164, borderId: 1, align: 'center' });
+    const ST_CONC_NEG = getStyle({ numFmtId: 164, fillHex: 'FFF2CC', borderId: 1, align: 'center' });
+    const ST_CONC_BELOW = getStyle({ numFmtId: 164, fillHex: 'FFF9E6', borderId: 1, align: 'center' });
+    const ST_CONC_ABOVE = getStyle({ numFmtId: 164, fillHex: 'FCE4D6', borderId: 1, align: 'center' });
+    const ST_CONC_STD = getStyle({ numFmtId: 164, fillHex: 'EDEDED', borderId: 1, align: 'center' });
+    const ST_OVER = getStyle({ fontId: 4, fillHex: 'F4B084', borderId: 1, align: 'center' });
+    const ST_PASS = getStyle({ fillHex: 'E2EFDA', borderId: 1, align: 'center' });
+    const ST_WARN = getStyle({ fillHex: 'FFF2CC', borderId: 1, align: 'center' });
+    const ST_ERR = getStyle({ fontId: 4, fillHex: 'FCE4D6', borderId: 1, align: 'center' });
+    const ST_NG = getStyle({ numFmtId: 165, borderId: 1, align: 'center' });
+    const ST_ORANGE = getStyle({ fillHex: 'FCE4D6', borderId: 1, align: 'center' });
+    const ST_TTE_LOW = getStyle({ fillHex: 'FFEB9C', borderId: 1, align: 'center' });
+
+    const dec = cfg.decimals;
+    const numFmtConc = dec > 0 ? `0.${'0'.repeat(dec)}` : '0';
+
+    function makeSheetXml(rowsSpec, colWidths, freezeTop, autoFilterRef) {
+      const parts = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+      ];
+      if (freezeTop) {
+        parts.push('<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>');
+      }
+      if (colWidths && colWidths.length) {
+        parts.push('<cols>');
+        colWidths.forEach((w, i) => parts.push(`<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`));
+        parts.push('</cols>');
+      }
+      parts.push('<sheetData>');
+      for (const row of rowsSpec) {
+        parts.push(`<row r="${row.r}">`);
+        for (const cell of row.cells) {
+          const ref = `${colIndexToLetters(cell.c)}${row.r}`;
+          const sAttr = cell.s ? ` s="${cell.s}"` : '';
+          if (cell.v === null || cell.v === undefined || cell.v === '') {
+            if (cell.s) parts.push(`<c r="${ref}"${sAttr}/>`);
+          } else if (typeof cell.v === 'number' && Number.isFinite(cell.v)) {
+            parts.push(`<c r="${ref}"${sAttr}><v>${cell.v}</v></c>`);
+          } else {
+            const sid = internStr(cell.v);
+            parts.push(`<c r="${ref}" t="s"${sAttr}><v>${sid}</v></c>`);
+          }
+        }
+        parts.push('</row>');
+      }
+      parts.push('</sheetData>');
+      if (autoFilterRef) parts.push(`<autoFilter ref="${autoFilterRef}"/>`);
+      parts.push('</worksheet>');
+      return parts.join('');
+    }
+
+    const sheetsData = [];
+    const withLib = includeProtocol && cfg.libMode !== 'off';
+    const usedNames = new Set(['qc_summary', 'all_samples_long']);
+    const noteSheetName = cfg.libMode === '10ng' ? '10ng方案说明' : '40ng方案说明';
+    if (withLib) usedNames.add(noteSheetName.toLowerCase());
+
+    // Sheet 1: QC_Summary
+    const qcKeys = Object.keys(results[0].summary);
+    const qcRows = [{ r: 1, cells: qcKeys.map((k, c) => ({ c, v: k, s: ST_NAVY_HDR })) }];
+    results.forEach((res, idx) => {
+      const cells = qcKeys.map((k, c) => {
+        const v = res.summary[k];
+        let s = typeof v === 'number' ? ST_TEXT_C : ST_TEXT_L;
+        if (k === 'QC_Status') {
+          const txt = String(v);
+          s = txt.startsWith('PASS') ? ST_PASS : (txt.startsWith('WARN') ? ST_WARN : ST_ERR);
+        }
+        return { c, v, s };
+      });
+      qcRows.push({ r: idx + 2, cells });
+    });
+    const qcWidths = qcKeys.map((k) => {
+      let maxL = k.length;
+      results.forEach((r) => { maxL = Math.max(maxL, String(r.summary[k] ?? '').length); });
+      return Math.min(30, Math.max(10, maxL + 3));
+    });
+    sheetsData.push({
+      name: 'QC_Summary',
+      xml: makeSheetXml(qcRows, qcWidths, true, `A1:${colIndexToLetters(qcKeys.length - 1)}${results.length + 1}`),
+    });
+
+    // Sheet 2: All_Samples_Long
+    const allLong = results.flatMap((r) => r.longRows);
+    const longKeys = Object.keys(allLong[0]);
+    const longRows = [{ r: 1, cells: longKeys.map((k, c) => ({ c, v: k, s: ST_NAVY_HDR })) }];
+    allLong.forEach((row, idx) => {
+      const cells = longKeys.map((k, c) => {
+        const v = row[k];
+        let s = ST_TEXT_L;
+        if (k === 'Conc_ng_uL' && typeof v === 'number') s = ST_CONC;
+        else if (k === 'Actual_DNA_ng' && typeof v === 'number') s = ST_NG;
+        else if (typeof v === 'number') s = ST_TEXT_C;
+        return { c, v, s };
+      });
+      longRows.push({ r: idx + 2, cells });
+    });
+    const longWidths = longKeys.map((k) => Math.min(24, Math.max(11, k.length + 4)));
+    sheetsData.push({
+      name: 'All_Samples_Long',
+      xml: makeSheetXml(longRows, longWidths, true, `A1:${colIndexToLetters(longKeys.length - 1)}${allLong.length + 1}`),
+    });
+
+    // Sheets 3..N: 每块板独立 Sheet（1~9行浓度 + 可选 16~75行 6步彩色稀释方案）
+    for (const res of results) {
+      const sname = sanitizeSheetName(res.plateName, usedNames);
+      const rows = [];
+
+      // 1~9 行：Qubit DNA 浓度矩阵
+      rows.push({ r: 1, cells: [{ c: 0, v: res.plateName, s: ST_PLATE_HDR }, ...COLS.map((c, j) => ({ c: j + 1, v: c, s: ST_PLATE_HDR }))] });
+      for (let i = 0; i < 8; i++) {
+        const rLet = ROWS[i];
+        const cells = [{ c: 0, v: rLet, s: ST_PLATE_HDR }];
+        for (let j = 0; j < 12; j++) {
+          const key = `${rLet}${COLS[j]}`;
+          const st = res.statusMatrix[key];
+          const val = res.concMatrix[key];
+          if (st === 'OVER') cells.push({ c: j + 1, v: 'OVER', s: ST_OVER });
+          else if (st === 'STD_S0' || st === 'STD_S1') cells.push({ c: j + 1, v: val ?? '', s: ST_CONC_STD });
+          else if (val !== null && val !== undefined) {
+            let s = ST_CONC;
+            if (st === 'LOW_OR_NEG') s = ST_CONC_NEG;
+            else if (st === 'BELOW_LINEAR') s = ST_CONC_BELOW;
+            else if (st === 'ABOVE_STD') s = ST_CONC_ABOVE;
+            cells.push({ c: j + 1, v: val, s });
+          } else {
+            cells.push({ c: j + 1, v: '', s: ST_TEXT_C });
+          }
+        }
+        rows.push({ r: i + 2, cells });
+      }
+
+      // 11~13 行：Qubit 质控摘要
+      if (cfg.inputType === 'rfu') {
+        const s0Txt = res.s0Rfu !== null ? res.s0Rfu.toFixed(1) : 'NA';
+        const s1Txt = res.s1Rfu !== null ? res.s1Rfu.toFixed(1) : 'NA';
+        const ratioTxt = res.s1S0Ratio !== null && Number.isFinite(res.s1S0Ratio) ? res.s1S0Ratio.toFixed(1) : 'NA';
+        rows.push({ r: 11, cells: [{ c: 0, v: `Source: ${res.sourceFile} | Gain: ${res.metadata.Gain || '-'} | Temp: ${res.metadata.Temp || '-'} | Time: ${res.metadata.Start_Time || '-'}`, s: ST_NOTE }] });
+        rows.push({ r: 12, cells: [{ c: 0, v: `S0(${cfg.blankSpec})=${s0Txt} | S1(${cfg.stdSpec})=${s1Txt} | S1/S0=${ratioTxt} | Factor=${res.factor} | QC=${res.qcStatus}`, s: ST_NOTE }] });
+        rows.push({ r: 13, cells: [{ c: 0, v: cfg.fillStdMean ? '图例: 黄色=<=0(CK/低浓度) | 浅黄=低于线性下限 | 浅红=高于标品S1上限 | 橙红=OVER | 灰色=标准品孔位(已用整板94孔均值填充)' : '图例: 黄色=<=0(CK/低浓度) | 浅黄=低于线性下限 | 浅红=高于标品S1上限 | 橙红=OVER | 灰色=标准品孔位', s: ST_NOTE }] });
+      } else {
+        rows.push({ r: 11, cells: [{ c: 0, v: `Source: ${res.sourceFile}（直接导入已换算浓度表）`, s: ST_NOTE }] });
+      }
+
+      // 16~75 行：6 步建库稀释方案（固定行号 17, 27, 37, 47, 57, 67）
+      if (withLib && res.libProtocol) {
+        const lp = res.libProtocol;
+        const stepDefs = getStepBlockDefs(cfg);
+        const titleRows = [17, 27, 37, 47, 57, 67];
+
+        stepDefs.forEach((def, k) => {
+          const hdrRow = titleRows[k];
+          rows.push({ r: hdrRow - 1, cells: [{ c: 0, v: def.title, s: ST_SEC_TITLE }] });
+          rows.push({ r: hdrRow, cells: [{ c: 0, v: '', s: ST_PLATE_HDR }, ...COLS.map((c, j) => ({ c: j + 1, v: c, s: ST_PLATE_HDR }))] });
+
+          for (let i = 0; i < 8; i++) {
+            const rLet = ROWS[i];
+            const cells = [{ c: 0, v: rLet, s: ST_PLATE_HDR }];
+            for (let j = 0; j < 12; j++) {
+              const well = `${rLet}${COLS[j]}`;
+              const plan = lp.plans[well];
+              const v = plan[def.key];
+              let s = ST_TEXT_C;
+
+              if (def.key === 'water') {
+                const hex = WATER_COLOR_HEX[v];
+                s = hex ? getStyle({ fillHex: hex, borderId: 1, align: 'center' }) : ST_TEXT_C;
+              } else if (def.key === 'take' || def.key === 'topup') {
+                if (plan.isUltra) s = ST_ORANGE;
+                else if (v === 'CK') s = getStyle({ fillHex: TIER_SPECIAL_HEX.CK, borderId: 1, align: 'center' });
+                else if (v === '需复核' || v === '错误值') s = getStyle({ fillHex: TIER_SPECIAL_HEX.FAIL, borderId: 1, align: 'center' });
+              } else if (def.key === 'ng') {
+                s = typeof v === 'number' ? ST_NG : (v === 'CK' ? getStyle({ fillHex: TIER_SPECIAL_HEX.CK, borderId: 1, align: 'center' }) : ST_TEXT_C);
+              } else if (def.key === 'tte') {
+                if (v === 0.5) s = ST_TTE_LOW;
+                else if (v === 'CK') s = getStyle({ fillHex: TIER_SPECIAL_HEX.CK, borderId: 1, align: 'center' });
+                else if (v === '—') s = getStyle({ fillHex: TIER_SPECIAL_HEX.FAIL, borderId: 1, align: 'center' });
+              } else if (def.key === 'tier') {
+                s = getStyle({ fillHex: plan.tierHex, borderId: 1, align: 'center', wrap: true });
+              }
+              cells.push({ c: j + 1, v, s });
+            }
+            rows.push({ r: hdrRow + 1 + i, cells });
+          }
+        });
+      }
+
+      const widths = [Math.max(12, Math.min(22, res.plateName.length + 3)), ...Array(12).fill(withLib ? 12 : 10)];
+      sheetsData.push({ name: sname, xml: makeSheetXml(rows, widths, false, null) });
+    }
+
+    // 附加建库方案说明 Sheet
+    if (withLib) {
+      const noteLines = buildProtocolSummaryLines(results, cfg);
+      const noteRows = noteLines.map((line, i) => ({
+        r: i + 1,
+        cells: [{ c: 0, v: line, s: i === 0 ? ST_SEC_TITLE : ST_NOTE }],
+      }));
+      sheetsData.push({
+        name: noteSheetName,
+        xml: makeSheetXml(noteRows, [145], false, null),
+      });
+    }
+
+    const fillsXml = fillHexList.map((hex, i) => {
+      if (i === 0) return '<fill><patternFill patternType="none"/></fill>';
+      if (i === 1) return '<fill><patternFill patternType="gray125"/></fill>';
+      return `<fill><patternFill patternType="solid"><fgColor rgb="FF${hex}"/><bgColor indexed="64"/></patternFill></fill>`;
+    }).join('\n    ');
+
+    const xfsXml = xfList.map((xf) => {
+      const attrs = [
+        `numFmtId="${xf.numFmtId}"`,
+        `fontId="${xf.fontId}"`,
+        `fillId="${xf.fillId}"`,
+        `borderId="${xf.borderId}"`,
+        'xfId="0"',
+      ];
+      if (xf.numFmtId) attrs.push('applyNumberFormat="1"');
+      if (xf.fontId) attrs.push('applyFont="1"');
+      if (xf.fillId) attrs.push('applyFill="1"');
+      if (xf.borderId) attrs.push('applyBorder="1"');
+      if (xf.align || xf.wrap) {
+        attrs.push('applyAlignment="1"');
+        const al = [];
+        if (xf.align) al.push(`horizontal="${xf.align}"`);
+        al.push('vertical="center"');
+        if (xf.wrap) al.push('wrapText="1"');
+        return `<xf ${attrs.join(' ')}><alignment ${al.join(' ')}/></xf>`;
+      }
+      return `<xf ${attrs.join(' ')}/>`;
+    }).join('\n    ');
+
+    const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="2">
+    <numFmt numFmtId="164" formatCode="${xmlEsc(numFmtConc)}"/>
+    <numFmt numFmtId="165" formatCode="0.0"/>
+  </numFmts>
+  <fonts count="5">
+    <font><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF1F4E78"/><name val="Calibri"/></font>
+    <font><sz val="10"/><color rgb="FF595959"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF9C0006"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="${fillHexList.length}">
+    ${fillsXml}
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFD9D9D9"/></left>
+      <right style="thin"><color rgb="FFD9D9D9"/></right>
+      <top style="thin"><color rgb="FFD9D9D9"/></top>
+      <bottom style="thin"><color rgb="FFD9D9D9"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="${xfList.length}">
+    ${xfsXml}
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+    const ssXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${ssList.length}" uniqueCount="${ssList.length}">`
+      + ssList.map((s) => `<si><t${/^\s|\s$/.test(s) ? ' xml:space="preserve"' : ''}>${xmlEsc(s)}</t></si>`).join('')
+      + '</sst>';
+
+    const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  <Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>
+  ${sheetsData.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('\n  ')}
+</Types>`;
+
+    const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+    const wbXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    ${sheetsData.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('\n    ')}
+  </sheets>
+</workbook>`;
+
+    const wbRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${sheetsData.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('\n  ')}
+  <Relationship Id="rId${sheetsData.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rId${sheetsData.length + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>
+</Relationships>`;
+
+    return buildZipStore([
+      { name: '[Content_Types].xml', data: te.encode(contentTypesXml) },
+      { name: '_rels/.rels', data: te.encode(rootRelsXml) },
+      { name: 'xl/workbook.xml', data: te.encode(wbXml) },
+      { name: 'xl/_rels/workbook.xml.rels', data: te.encode(wbRelsXml) },
+      { name: 'xl/styles.xml', data: te.encode(stylesXml) },
+      { name: 'xl/sharedStrings.xml', data: te.encode(ssXml) },
+      ...sheetsData.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: te.encode(s.xml) })),
+    ]);
+  }
+
+  // =========================================================================
+  // 3. 96 孔板识别 + Qubit 换算 + 10ng / 40ng 建库稀释计算核心
+  // =========================================================================
+  function naturalCompare(a, b) {
+    return String(a).localeCompare(String(b), 'zh-CN', { numeric: true, sensitivity: 'base' });
+  }
+  function asIntCol(v) {
+    if (v === null || v === undefined || typeof v === 'boolean') return null;
+    if (typeof v === 'number') return Number.isInteger(v) ? v : null;
+    const s = String(v).trim();
+    return /^\d+(\.0+)?$/.test(s) ? parseInt(s, 10) : null;
+  }
+  function asRowLetter(v) {
+    if (v === null || v === undefined) return null;
+    const s = String(v).trim().toUpperCase();
+    return ROWS.includes(s) ? s : null;
+  }
+  function cellAt(grid, r, c) {
+    return (r >= 0 && r < grid.length && c >= 0 && c < grid[r].length) ? grid[r][c] : null;
+  }
+  function formatMaybeExcelDate(val) {
+    if (typeof val === 'number' && val > 35000 && val < 65000) {
+      const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
+    }
+    return String(val).trim();
+  }
+
+  function extractMetadata(grid, startR, endR) {
+    const meta = {};
+    const map = {
+      'start time': 'Start_Time',
+      'temperature': 'Temp',
+      'gain': 'Gain',
+      'mode': 'Mode',
+      'name': 'Label_Name',
+      'excitation wavelength': 'Excitation',
+      'emission wavelength': 'Emission',
+    };
+    let sawPlateLayout = false;
+    let sawStepTableTitle = false;
+    for (let r = Math.max(0, startR); r < Math.min(grid.length, endR); r++) {
+      const nonEmpty = [];
+      for (let c = 0; c < grid[r].length; c++) {
+        const v = grid[r][c];
+        if (v !== null && v !== undefined && String(v).trim() !== '') nonEmpty.push(v);
+      }
+      if (!nonEmpty.length) continue;
+      const firstRaw = String(nonEmpty[0]).trim();
+      const firstKey = firstRaw.replace(/:$/, '').toLowerCase();
+      if (firstKey === 'plate layout') { sawPlateLayout = true; continue; }
+      if (/^(步骤[1-5]|档位\/备注)/.test(firstRaw)) { sawStepTableTitle = true; continue; }
+      if (nonEmpty.length < 2) continue;
+      if (map[firstKey]) {
+        const mk = map[firstKey];
+        meta[mk] = mk === 'Start_Time' ? formatMaybeExcelDate(nonEmpty[1]) : nonEmpty.slice(1).map((x) => String(x).trim()).join(' ');
+      }
+    }
+    meta._isPlateLayout = sawPlateLayout && !meta.Mode && !meta.Start_Time && !meta.Gain;
+    meta._isStepTable = sawStepTableTitle;
+    return meta;
+  }
+
+  function matchPlateHeader(grid, r) {
+    if (r + 8 >= grid.length) return null;
+    const row = grid[r];
+    if (!row || row.length < 12) return null;
+
+    for (let colStart = 0; colStart <= row.length - 12; colStart++) {
+      let colsOk = true;
+      for (let off = 0; off < 12; off++) {
+        if (asIntCol(cellAt(grid, r, colStart + off)) !== off + 1) { colsOk = false; break; }
+      }
+      if (!colsOk) continue;
+
+      if (colStart >= 1) {
+        let rowsOk = true;
+        for (let i = 0; i < 8; i++) {
+          if (asRowLetter(cellAt(grid, r + 1 + i, colStart - 1)) !== ROWS[i]) { rowsOk = false; break; }
+        }
+        if (rowsOk) {
+          const rawLbl = cellAt(grid, r, colStart - 1);
+          return { dataCol: colStart, headerLbl: rawLbl === null || rawLbl === undefined ? '' : String(rawLbl).trim() };
+        }
+      }
+      let shiftedOk = true;
+      for (let i = 0; i < 8; i++) {
+        if (asRowLetter(cellAt(grid, r + 1 + i, colStart)) !== ROWS[i]) { shiftedOk = false; break; }
+      }
+      if (shiftedOk) return { dataCol: colStart + 1, headerLbl: '' };
+    }
+    return null;
+  }
+
+  function parseCellFluor(val) {
+    if (val === null || val === undefined) return { val: null, st: 'EMPTY' };
+    if (typeof val === 'number') return Number.isFinite(val) ? { val, st: 'NUM' } : { val: null, st: 'NON_NUM' };
+    const s = String(val).trim();
+    if (!s) return { val: null, st: 'EMPTY' };
+    if (/^ck$/i.test(s)) return { val: null, st: 'CK' };
+    if (/^(over|overflow|saturated|high|max)$/i.test(s)) return { val: null, st: 'OVER' };
+    const n = Number(s.replace(/,/g, ''));
+    return Number.isFinite(n) ? { val: n, st: 'NUM' } : { val: null, st: 'NON_NUM' };
+  }
+
+  function extractPlatesFromFileRecord(fileRec, nameMode) {
+    const fileStem = fileRec.fileName.replace(/\.[^.]+$/, '');
+    const sheetBlocks = [];
+
+    for (const sh of fileRec.sheets) {
+      if (sh.name === 'QC_Summary' || sh.name === 'All_Samples_Long' || /方案说明$/.test(sh.name)) continue;
+      const blocks = [];
+      let r = 0, prevEnd = 0;
+      while (r < sh.grid.length - 8) {
+        const m = matchPlateHeader(sh.grid, r);
+        if (m) {
+          const meta = extractMetadata(sh.grid, prevEnd, r);
+          let numericOrOver = 0;
+          for (let i = 0; i < 8; i++) {
+            for (let j = 0; j < 12; j++) {
+              const p = parseCellFluor(cellAt(sh.grid, r + 1 + i, m.dataCol + j));
+              if (p.st === 'NUM' || p.st === 'OVER') numericOrOver++;
+            }
+          }
+          // 跳过 Plate layout 占位矩阵与旧版输出里自带的步骤1~5表
+          if (!meta._isPlateLayout && !meta._isStepTable && numericOrOver > 0) {
+            blocks.push({ r, dataCol: m.dataCol, headerLbl: m.headerLbl, meta });
+          }
+          prevEnd = r + 9;
+          r += 9;
+        } else {
+          r++;
+        }
+      }
+      if (blocks.length) sheetBlocks.push({ sh, blocks });
+    }
+
+    const plates = [];
+    const multiSheet = sheetBlocks.length > 1;
+    for (const { sh, blocks } of sheetBlocks) {
+      const multiBlock = blocks.length > 1;
+      blocks.forEach((b, idx) => {
+        const bNum = idx + 1;
+        const values = {};
+        for (let i = 0; i < 8; i++) {
+          for (let j = 0; j < 12; j++) {
+            values[`${ROWS[i]}${COLS[j]}`] = cellAt(sh.grid, b.r + 1 + i, b.dataCol + j);
+          }
+        }
+        const validCellLbl = !PLACEHOLDER_LABELS.has(b.headerLbl.toLowerCase());
+        const sparkLabel = (b.meta.Label_Name || '').trim();
+        const validSparkLbl = Boolean(sparkLabel) && !GENERIC_SPARK_LABEL_RE.test(sparkLabel);
+        let fallbackFileName = multiSheet ? `${fileStem}_${sh.name}` : fileStem;
+        if (multiBlock) fallbackFileName += `_P${bNum}`;
+
+        let pname, nameSource = 'file';
+        if (nameMode === 'filename') {
+          pname = fallbackFileName;
+        } else if (nameMode === 'cell') {
+          if (validCellLbl) { pname = b.headerLbl; nameSource = 'cell'; }
+          else if (validSparkLbl) { pname = sparkLabel; nameSource = 'label'; }
+          else pname = fallbackFileName;
+        } else {
+          if (validCellLbl) { pname = b.headerLbl; nameSource = 'cell'; }
+          else if (validSparkLbl) { pname = sparkLabel; nameSource = 'label'; }
+          else if (multiSheet && !GENERIC_SHEETS.has(sh.name.toLowerCase())) {
+            pname = multiBlock ? `${sh.name}_P${bNum}` : sh.name;
+            nameSource = 'sheet';
+          } else {
+            pname = fallbackFileName;
+          }
+        }
+
+        plates.push({
+          id: `${fileRec.fileName}::${sh.name}::${bNum}`,
+          plateName: pname,
+          fallbackFileName,
+          nameSource,
+          sourceFile: fileRec.fileName,
+          sheetName: sh.name,
+          values,
+          metadata: b.meta,
+        });
+      });
+    }
+    return plates;
+  }
+
+  function parseWellsSpec(spec) {
+    const out = [];
+    for (const tok of String(spec || '').trim().split(/[,;\s]+/)) {
+      if (!tok) continue;
+      const m = tok.match(/^([A-Ha-h])0?([1-9]|1[0-2])$/);
+      if (!m) return { error: `无效孔位 "${tok}"，正确格式如 G12 或 G11,G12` };
+      out.push(`${m[1].toUpperCase()}${parseInt(m[2], 10)}`);
+    }
+    return out.length ? { wells: out } : { error: '标准品孔位不能为空' };
+  }
+
+  function getConfig() {
+    const kit = $('selKit').value;
+    const stdConc = parseFloat($('inpStdConc').value) || 100;
+    const stdVol = parseFloat($('inpStdVol').value) || 10;
+    const sampleVol = parseFloat($('inpSampleVol').value) || 5;
+    const decimals = Math.max(0, Math.min(4, parseInt($('inpDecimals').value, 10) || 2));
+    const minAssayNg = kit === 'hs' ? 0.2 : (kit === 'br' ? 2.0 : stdConc * stdVol * 0.002);
+    const originalUl = Math.max(1, parseFloat($('inpOrigUl').value) || 20);
+    const dnaVolUl = parseFloat($('inpDnaVolUl').value) || 7;
+    const waterBins = WATER_BINS_PRESETS[$('selWaterBinsPreset').value] || WATER_BINS_PRESETS.full;
+
+    return {
+      inputType: state.inputType,
+      libMode: state.libMode,
+      kit,
+      stdConc,
+      stdVol,
+      sampleVol,
+      factor: (stdVol * stdConc) / sampleVol,
+      minAssayNg,
+      blankSpec: $('inpBlankWell').value.trim() || 'G12',
+      stdSpec: $('inpStdWell').value.trim() || 'H12',
+      nameMode: $('selNameMode').value,
+      decimals,
+      fillStdMean: $('chkFillStdMean').checked,
+      clipZero: $('chkClipZero').checked,
+      heatmap: $('chkHeatmap').checked,
+      minRatio: 20,
+      originalUl,
+      dnaVolUl,
+      waterBins,
+    };
+  }
+
+  // ---- 离散档位建库稀释算法（10 ng / 40 ng）----
+  function chooseWaterBin(c, take, cfg, targetNg, ngMin, ngMax) {
+    const orig = cfg.originalUl;
+    let closest = null;
+    for (const w of cfg.waterBins) {
+      const ng = (take * orig * c) / (orig + w);
+      if (ng >= ngMin && ng <= ngMax) return { water: w, ng };
+      const dist = Math.abs(ng - targetNg);
+      if (!closest || dist < closest.dist) closest = { water: w, ng, dist };
+    }
+    // 若最大档仍超过上限，说明该取样量下浓度过高
+    const maxW = cfg.waterBins[cfg.waterBins.length - 1];
+    const minPossibleNg = (take * orig * c) / (orig + maxW);
+    if (minPossibleNg > ngMax + 1e-9) return null;
+    // 若因自定义小原液体积导致档位略宽未恰好落入区间，回退到最接近目标值的一档
+    return closest && closest.ng <= ngMax * 1.15 ? { water: closest.water, ng: closest.ng } : null;
+  }
+
+  function makeLibraryPlan(concVal, wellStatus, cfg) {
+    const dnaVol = cfg.dnaVolUl;
+    const orig = cfg.originalUl;
+    const maxW = cfg.waterBins[cfg.waterBins.length - 1];
+
+    if (wellStatus === 'CK' || wellStatus === 'EMPTY') {
+      return { water: 'CK', take: 'CK', topup: 'CK', ng: 'CK', tte: 'CK', tier: 'CK', tierHex: TIER_SPECIAL_HEX.CK, isUltra: false };
+    }
+    if (wellStatus === 'OVER') {
+      return { water: '浓度过高', take: '需复核', topup: '需复核', ng: '需复核', tte: '—', tier: '浓度过高', tierHex: TIER_SPECIAL_HEX.FAIL, isUltra: false };
+    }
+    if (concVal === null || concVal === undefined || !Number.isFinite(concVal)) {
+      return { water: '错误值', take: '错误值', topup: '错误值', ng: '错误值', tte: '—', tier: '错误值', tierHex: TIER_SPECIAL_HEX.FAIL, isUltra: false };
+    }
+
+    const is10 = cfg.libMode === '10ng';
+    const targetNg = is10 ? 10.0 : 40.0;
+    const ngMin = is10 ? 8.0 : 32.0;
+    const ngMax = is10 ? 12.0 : 48.0;
+
+    // 关键浓度分界（当 dnaVol = 7 µL 时适配标准 10 ng / 40 ng 体系）
+    const lowC = is10 ? (dnaVol === 7 ? 0.7 : roundN(4.9 / dnaVol, 2)) : roundN(20.0 / dnaVol, 2);
+    const directC = is10 ? (dnaVol === 7 ? 1.43 : roundN(10.0 / dnaVol, 2)) : roundN(32.0 / dnaVol, 2);
+    const midC = is10 ? (dnaVol === 7 ? 2.0 : roundN(14.0 / dnaVol, 2)) : roundN(48.0 / dnaVol, 2);
+    const highC = is10 ? (dnaVol === 7 ? 7.15 : roundN(50.0 / dnaVol, 2)) : 18.0;
+    const maxTake2C = (ngMax * (orig + maxW)) / (orig * 2.0); // 10ng/20uL/200uL => 66.0; 40ng => 264.0
+    const takeLabel = Number.isInteger(dnaVol) ? `${dnaVol}µl` : `${dnaVol}µl`;
+
+    // 1) 极低浓度 / 负值 -> 重提/浓缩
+    if (concVal < lowC) {
+      return {
+        water: 0,
+        take: dnaVol,
+        topup: 0,
+        ng: roundN(dnaVol * Math.max(concVal, 0), 1),
+        tte: '—',
+        tier: '重提/浓缩',
+        tierHex: TIER_SPECIAL_HEX.FAIL,
+        isUltra: false,
+      };
+    }
+
+    // 2) 低投入 -> 不稀释取满，建议 TTE 0.5 µL
+    if (concVal < directC) {
+      return {
+        water: 0,
+        take: dnaVol,
+        topup: 0,
+        ng: roundN(dnaVol * concVal, 1),
+        tte: 0.5,
+        tier: '低投入',
+        tierHex: TIER_SPECIAL_HEX.LOW,
+        isUltra: false,
+      };
+    }
+
+    // 3) 直接取 -> 不稀释直接取 7 µL
+    if (concVal < midC) {
+      return {
+        water: 0,
+        take: dnaVol,
+        topup: 0,
+        ng: roundN(dnaVol * concVal, 1),
+        tte: 1.0,
+        tier: '直接取',
+        tierHex: TIER_SPECIAL_HEX.DIRECT,
+        isUltra: false,
+      };
+    }
+
+    // 4) 中浓度 -> 加水后取 7 µL（不补水）
+    if (concVal < highC) {
+      const chosen = chooseWaterBin(concVal, dnaVol, cfg, targetNg, ngMin, ngMax);
+      if (chosen) {
+        return {
+          water: chosen.water,
+          take: dnaVol,
+          topup: 0,
+          ng: roundN(chosen.ng, 1),
+          tte: 1.0,
+          tier: `中浓度-${takeLabel}`,
+          tierHex: WATER_COLOR_HEX[chosen.water] || 'FFFFFF',
+          isUltra: false,
+        };
+      }
+    }
+
+    // 5) 高浓度 -> 加水后取 2 µL + 补水 (dnaVol - 2) µL
+    if (concVal <= maxTake2C + 1e-9) {
+      const chosen = chooseWaterBin(concVal, 2.0, cfg, targetNg, ngMin, ngMax);
+      if (chosen) {
+        return {
+          water: chosen.water,
+          take: 2,
+          topup: roundN(dnaVol - 2, 1),
+          ng: roundN(chosen.ng, 1),
+          tte: 1.0,
+          tier: '高浓度-2µl',
+          tierHex: WATER_COLOR_HEX[chosen.water] || 'FFFFFF',
+          isUltra: false,
+        };
+      }
+    }
+
+    // 6) 超高浓度 -> 加水后取 1 µL + 补水 (dnaVol - 1) µL（如 10ng 时的 66.0 < c <= 132.0）
+    const chosen1 = chooseWaterBin(concVal, 1.0, cfg, targetNg, ngMin, ngMax);
+    if (chosen1) {
+      return {
+        water: chosen1.water,
+        take: 1,
+        topup: roundN(dnaVol - 1, 1),
+        ng: roundN(chosen1.ng, 1),
+        tte: 1.0,
+        tier: '超高浓度-1µl',
+        tierHex: TIER_SPECIAL_HEX.ULTRA,
+        isUltra: true,
+      };
+    }
+
+    // 7) 超出最高加水档上限 -> 标红浓度过高
+    return {
+      water: '浓度过高',
+      take: '需复核',
+      topup: '需复核',
+      ng: '需复核',
+      tte: 1.0,
+      tier: '浓度过高',
+      tierHex: TIER_SPECIAL_HEX.FAIL,
+      isUltra: false,
+    };
+  }
+
+  function getStepBlockDefs(cfg) {
+    const dv = cfg.dnaVolUl;
+    const orig = cfg.originalUl;
+    const targetNg = cfg.libMode === '10ng' ? 10 : 40;
+    const enzymeDesc = cfg.libMode === '10ng' ? '正常孔 1.0（40 ng 酶 / 0.1 U）；低投入孔 0.5' : '正常孔 1.0（0.1 U = 0.01 µl 翌圣原酶）；低投入孔 0.5';
+    return [
+      { key: 'water', short: '步骤1: 加水', title: `步骤1：稀释加水体积 (ul)  —— 向 ${orig} µl 原液中加` },
+      { key: 'take', short: '步骤2: 取DNA', title: `步骤2：吸取DNA体积 (ul)  —— 超高浓度取 1、高浓度取 2、中浓度/直接取/低投入取 ${dv}` },
+      { key: 'topup', short: '步骤3: 补水', title: `步骤3：补水体积 (ul)  —— 使 DNA 溶液总体积 = ${dv} µl（取 1 µl 补 ${roundN(dv - 1, 1)} µl；取 2 µl 补 ${roundN(dv - 2, 1)} µl；取 ${dv} µl 不补）` },
+      { key: 'ng', short: '步骤4: 投入ng', title: `步骤4：实际投入DNA量 (ng)  —— 目标 ${targetNg} ng` },
+      { key: 'tte', short: '步骤5: TTE酶', title: `步骤5：每孔 TTE Mix (ul)  —— ${enzymeDesc}` },
+      { key: 'tier', short: '档位/备注', title: '档位/备注  —— 超高浓度 / 高浓度 / 中浓度 / 直接取 / 低投入 / 重提或浓度过高 / CK' },
+    ];
+  }
+
+  function computePlateLibraryProtocol(plateName, concMatrix, statusMatrix, cfg) {
+    const plans = {};
+    const stats = { ultra: 0, high: 0, mid: 0, direct: 0, low: 0, fail: 0, ck: 0 };
+    const waterCounts = new Map();
+    const ngList = [];
+    const failedWells = [];
+    let waterTotal = 0;
+
+    for (const rLet of ROWS) {
+      for (const cNum of COLS) {
+        const well = `${rLet}${cNum}`;
+        const conc = concMatrix[well];
+        const st = statusMatrix[well];
+        const plan = makeLibraryPlan(conc, st, cfg);
+        plans[well] = plan;
+
+        if (plan.tier === 'CK') stats.ck++;
+        else if (plan.tier.includes('重提') || plan.tier.includes('浓度过高') || plan.tier === '错误值') {
+          stats.fail++;
+          failedWells.push(`${well}（${conc !== null && conc !== undefined ? conc : st}）`);
+        } else if (plan.tier.includes('低投入')) stats.low++;
+        else if (plan.tier.includes('直接取')) stats.direct++;
+        else if (plan.tier.includes('超高浓度')) stats.ultra++;
+        else if (plan.tier.includes('高浓度')) stats.high++;
+        else stats.mid++;
+
+        if (typeof plan.ng === 'number' && !plan.tier.includes('重提') && !plan.tier.includes('浓度过高')) {
+          ngList.push(plan.ng);
+        }
+        if (typeof plan.water === 'number') {
+          waterTotal += plan.water;
+        }
+        const wk = String(plan.water);
+        waterCounts.set(wk, (waterCounts.get(wk) || 0) + 1);
+      }
+    }
+
+    return { plateName, plans, stats, waterCounts, ngList, waterTotal, failedWells };
+  }
+
+  function buildProtocolSummaryLines(results, cfg) {
+    const is10 = cfg.libMode === '10ng';
+    const targetNg = is10 ? 10 : 40;
+    const orig = cfg.originalUl;
+    const dv = cfg.dnaVolUl;
+    const maxW = cfg.waterBins[cfg.waterBins.length - 1];
+    const ngMax = is10 ? 12 : 48;
+    const max2 = roundN((ngMax * (orig + maxW)) / (orig * 2), 1);
+    const max1 = roundN((ngMax * (orig + maxW)) / orig, 1);
+
+    const lines = [
+      is10
+        ? '# 10 ng 均一化方案说明（低投入 / S601，10 µl 片段化体系）'
+        : '# 40 ng 均一化方案说明（Tn5 10 µl 片段化体系）',
+      '',
+      `目标：每孔投入 ${targetNg} ng；DNA 溶液总体积 ${dv} µl（2 µl 5× Tagment Buffer L + ${dv} µl DNA + ${roundN(10 - 2 - dv, 1)} µl TTE 工作液）`,
+      `稀释规则：原液 ${orig} µl + 表中加水 → 取指定体积（1 / 2 / ${dv} µl）→ 反应内补水至 ${dv} µl`,
+      '',
+    ];
+
+    for (const res of results) {
+      const lp = res.libProtocol;
+      if (!lp) continue;
+      const s = lp.stats;
+      lines.push(`[${res.plateName}] 超高浓度取1µl：${s.ultra}；高浓度取2µl：${s.high}；中浓度取${dv}µl：${s.mid}；直接取：${s.direct}；低投入：${s.low}；重提/浓度过高：${s.fail}；CK：${s.ck}`);
+      if (lp.ngList.length) {
+        lines.push(`    投入 DNA（正常孔）：${Math.min(...lp.ngList).toFixed(1)}–${Math.max(...lp.ngList).toFixed(1)} ng；稀释加水合计：${lp.waterTotal} µl`);
+      }
+      if (lp.failedWells.length) {
+        lines.push(`    需处理孔：${lp.failedWells.join(', ')}`);
+      }
+      lines.push('');
+    }
+
+    if (is10) {
+      lines.push(
+        '稀释规则（按原浓度 c，ng/µl，以 DNA 总体积 7 µl 为例）：',
+        `  ${max2} < c ≤ ${max1}：取 ${orig} µl 原液 + 表中加水 → 取 1 µl + 反应内补水 ${roundN(dv - 1, 1)} µl → 10 ng；TTE 1 µl`,
+        `  7.15 ≤ c ≤ ${max2} ：取 ${orig} µl 原液 + 表中加水 → 取 2 µl + 反应内补水 ${roundN(dv - 2, 1)} µl → 10 ng；TTE 1 µl`,
+        `  2.0 ≤ c < 7.15  ：取 ${orig} µl 原液 + 表中加水 → 取 ${dv} µl（不补水）→ 10 ng；TTE 1 µl`,
+        `  1.43 ≤ c < 2.0  ：不稀释，直接取 ${dv} µl → 10–14 ng；TTE 1 µl`,
+        `  0.7 ≤ c < 1.43  ：不稀释，取 ${dv} µl → 4.9–10 ng；低投入 MM：TTE 0.5 µl（加 0.5 µl 水补齐）`,
+        '  c < 0.7         ：标红，先磁珠浓缩（20 µl DNA + 40 µl 磁珠，洗脱 10 µl）或重新提取',
+        `  c > ${max1}       ：标红（浓度过高），需先做预稀释后复核`
+      );
+    } else {
+      const lowC = roundN(20 / dv, 2);
+      const dirC = roundN(32 / dv, 2);
+      const midC = roundN(48 / dv, 2);
+      lines.push(
+        `稀释规则（按原浓度 c，ng/µl，DNA 总体积 ${dv} µl，目标 40 ng ± 20% = 32–48 ng）：`,
+        `  ${max2} < c ≤ ${max1}：取 ${orig} µl 原液 + 表中加水 → 取 1 µl + 反应内补水 ${roundN(dv - 1, 1)} µl → 40 ng；TTE 1 µl`,
+        `  18.0 ≤ c ≤ ${max2} ：取 ${orig} µl 原液 + 表中加水 → 取 2 µl + 反应内补水 ${roundN(dv - 2, 1)} µl → 40 ng；TTE 1 µl`,
+        `  ${midC} ≤ c < 18.0  ：取 ${orig} µl 原液 + 表中加水 → 取 ${dv} µl（不补水）→ 40 ng；TTE 1 µl`,
+        `  ${dirC} ≤ c < ${midC} ：不稀释，直接取 ${dv} µl → 32–48 ng；TTE 1 µl`,
+        `  ${lowC} ≤ c < ${dirC} ：不稀释，取 ${dv} µl → 20–32 ng；低投入（建议 TTE 0.5 µl 或按体系实测调整）`,
+        `  c < ${lowC}         ：标红（< 20 ng），建议磁珠浓缩、重提，或改走 10 ng 建库档`,
+        `  c > ${max1}       ：标红（浓度过高），需先做预稀释后复核`
+      );
+    }
+
+    lines.push(
+      '',
+      '注意：',
+      `1. 本表默认每孔取 ${orig} µl 原始 DNA 用于稀释；若原板不足 ${orig} µl，请按比例折算加水体积。`,
+      `2. 步骤2 的取样体积：超高浓度孔取 1 µl（补水 ${roundN(dv - 1, 1)} µl）；高浓度孔取 2 µl（补水 ${roundN(dv - 2, 1)} µl）；中浓度孔从稀释孔取 ${dv} µl；直接取/低投入孔从“原液孔”直接取 ${dv} µl。`,
+      '3. 片段化反应：2 µl 5× Tagment Buffer L + 7 µl DNA（含补水）+ 1 µl TTE 工作液，55 °C 10 min。',
+      '4. 低投入孔：2 µl 5× Tagment Buffer L + 0.5 µl TTE 工作液 + 0.5 µl ddH₂O + 7 µl DNA。',
+      '5. 颜色：步骤1 按加水体积档位区分（同色孔一次调枪批量加）；步骤2/3 浅橙色 = 超高浓度孔（取 1 µl）；步骤5 黄色 = TTE 0.5 µl；档位红色 = 重提/浓缩/浓度过高；灰色 = CK。'
+    );
+    return lines;
+  }
+
+  function convertPlate(plate, cfg, blankWells, stdWells) {
+    const concMatrix = {};
+    const statusMatrix = {};
+    const validConcs = [];
+    let s0Rfu = null, s1Rfu = null, s1S0Ratio = null;
+    let qcStatus = 'PASS';
+    let lowOrNeg = 0, belowLinear = 0, aboveStd = 0, overCnt = 0;
+
+    if (cfg.inputType === 'conc') {
+      // 直接把输入矩阵当作已换算的 DNA 浓度 (ng/µL)
+      qcStatus = 'DIRECT_CONC';
+      for (const rLet of ROWS) {
+        for (const cNum of COLS) {
+          const well = `${rLet}${cNum}`;
+          const parsed = parseCellFluor(plate.values[well]);
+          if (parsed.st === 'NUM') {
+            let c = parsed.val;
+            if (cfg.clipZero && c < 0) c = 0;
+            const cr = roundN(c, cfg.decimals);
+            concMatrix[well] = cr;
+            validConcs.push(cr);
+            if (cr <= 0) { statusMatrix[well] = 'LOW_OR_NEG'; lowOrNeg++; }
+            else statusMatrix[well] = 'OK';
+          } else {
+            concMatrix[well] = null;
+            statusMatrix[well] = parsed.st;
+            if (parsed.st === 'OVER') overCnt++;
+          }
+        }
+      }
+    } else {
+      // 标准 Qubit 荧光值换算模式
+      const blankSet = new Set(blankWells);
+      const stdSet = new Set(stdWells);
+      const lowerLinear = cfg.minAssayNg / cfg.sampleVol;
+      const blankVals = [], stdVals = [], qcNotes = [];
+
+      for (const w of blankWells) {
+        const p = parseCellFluor(plate.values[w]);
+        if (p.st === 'NUM') blankVals.push(p.val);
+        else qcNotes.push(`S0(${w})=${p.st}`);
+      }
+      for (const w of stdWells) {
+        const p = parseCellFluor(plate.values[w]);
+        if (p.st === 'NUM') stdVals.push(p.val);
+        else qcNotes.push(`S1(${w})=${p.st}`);
+      }
+
+      s0Rfu = blankVals.length ? mean(blankVals) : null;
+      s1Rfu = stdVals.length ? mean(stdVals) : null;
+      let curveValid = true;
+
+      if (s0Rfu === null || s1Rfu === null) {
+        curveValid = false;
+        qcStatus = `ERROR: Standard missing/OVER${qcNotes.length ? ` (${qcNotes.join('; ')})` : ''}`;
+      } else if (s1Rfu <= s0Rfu) {
+        curveValid = false;
+        qcStatus = `ERROR: S1(${s1Rfu.toFixed(1)}) <= S0(${s0Rfu.toFixed(1)})`;
+      } else {
+        s1S0Ratio = s0Rfu > 0 ? s1Rfu / s0Rfu : Infinity;
+        const warns = [...qcNotes];
+        if (s0Rfu < 0) warns.push(`S0<0 (${s0Rfu.toFixed(1)})`);
+        else if (s1S0Ratio < cfg.minRatio) warns.push(`Low S1/S0 (${s1S0Ratio.toFixed(1)})`);
+        if (stdVals.length >= 2 && s1Rfu > 0) {
+          const cv = (stdev(stdVals) / s1Rfu) * 100;
+          if (cv > 15) warns.push(`S1_CV=${cv.toFixed(1)}%`);
+        }
+        if (warns.length) qcStatus = `WARN: ${warns.join('; ')}`;
+      }
+
+      for (const rLet of ROWS) {
+        for (const cNum of COLS) {
+          const well = `${rLet}${cNum}`;
+          const parsed = parseCellFluor(plate.values[well]);
+          let concVal = null, st = 'OK';
+          if (blankSet.has(well)) st = 'STD_S0';
+          else if (stdSet.has(well)) st = 'STD_S1';
+          else if (parsed.st === 'OVER') { st = 'OVER'; overCnt++; }
+          else if (parsed.st !== 'NUM') st = parsed.st;
+          else if (!curveValid) st = 'CURVE_ERROR';
+          else {
+            let c = ((parsed.val - s0Rfu) / (s1Rfu - s0Rfu)) * cfg.factor;
+            if (cfg.clipZero && c < 0) c = 0;
+            concVal = roundN(c, cfg.decimals);
+            validConcs.push(concVal);
+            if (c <= 0) { st = 'LOW_OR_NEG'; lowOrNeg++; }
+            else if (c < lowerLinear) { st = 'BELOW_LINEAR'; belowLinear++; }
+            else if (c > cfg.factor) { st = 'ABOVE_STD'; aboveStd++; }
+            else st = 'OK';
+          }
+          concMatrix[well] = concVal;
+          statusMatrix[well] = st;
+        }
+      }
+
+      const plateMean = validConcs.length ? roundN(mean(validConcs), cfg.decimals) : null;
+      if (cfg.fillStdMean && plateMean !== null) {
+        for (const w of blankWells) concMatrix[w] = plateMean;
+        for (const w of stdWells) concMatrix[w] = plateMean;
+      }
+    }
+
+    const libProtocol = cfg.libMode !== 'off'
+      ? computePlateLibraryProtocol(plate.plateName, concMatrix, statusMatrix, cfg)
+      : null;
+
+    // 长表
+    const longRows = [];
+    for (const rLet of ROWS) {
+      for (const cNum of COLS) {
+        const well = `${rLet}${cNum}`;
+        const rawVal = plate.values[well];
+        const parsed = parseCellFluor(rawVal);
+        const concVal = concMatrix[well];
+        const st = statusMatrix[well];
+        const isStdImputed = cfg.inputType === 'rfu' && cfg.fillStdMean && concVal !== null && (st === 'STD_S0' || st === 'STD_S1');
+
+        const rec = {
+          Plate: plate.plateName,
+          Well: well,
+          Row: rLet,
+          Col: cNum,
+          Fluorescence: cfg.inputType === 'rfu' ? (parsed.st === 'NUM' ? parsed.val : (rawVal ?? '')) : '',
+          Conc_ng_uL: concVal !== null && concVal !== undefined ? concVal : '',
+          Status: isStdImputed ? `${st}_MEAN` : st,
+        };
+        if (libProtocol) {
+          const p = libProtocol.plans[well];
+          rec.Step1_Water_uL = p.water;
+          rec.Step2_Take_DNA_uL = p.take;
+          rec.Step3_Topup_uL = p.topup;
+          rec.Actual_DNA_ng = p.ng;
+          rec.Step5_TTE_uL = p.tte;
+          rec.Tier = p.tier;
+        }
+        rec.Source_File = plate.sourceFile;
+        longRows.push(rec);
+      }
+    }
+
+    const summary = {
+      Plate: plate.plateName,
+      Source_File: plate.sourceFile,
+      S0_RFU: s0Rfu !== null ? roundN(s0Rfu, 1) : '',
+      S1_RFU: s1Rfu !== null ? roundN(s1Rfu, 1) : '',
+      S1_S0_Ratio: s1S0Ratio !== null && Number.isFinite(s1S0Ratio) ? roundN(s1S0Ratio, 1) : '',
+      Gain: plate.metadata.Gain || '',
+      Temp: plate.metadata.Temp || '',
+      Valid_Samples: validConcs.length,
+      Mean_ng_uL: validConcs.length ? roundN(mean(validConcs), cfg.decimals) : '',
+      Median_ng_uL: validConcs.length ? roundN(median(validConcs), cfg.decimals) : '',
+      Low_Or_Neg: lowOrNeg,
+      Above_Std: aboveStd,
+      OVER_Count: overCnt,
+    };
+    if (libProtocol) {
+      summary.Lib_Mode = cfg.libMode;
+      summary.Dilute_Water_Total_uL = libProtocol.waterTotal;
+      summary.Low_Input_Wells = libProtocol.stats.low;
+      summary.Redo_Or_High_Wells = libProtocol.stats.fail;
+    }
+    summary.QC_Status = qcStatus;
+
+    return {
+      id: plate.id,
+      plateName: plate.plateName,
+      sourceFile: plate.sourceFile,
+      sheetName: plate.sheetName,
+      metadata: plate.metadata,
+      s0Rfu,
+      s1Rfu,
+      s1S0Ratio,
+      factor: roundN(cfg.factor, 4),
+      qcStatus,
+      concMatrix,
+      rawMatrix: plate.values,
+      statusMatrix,
+      libProtocol,
+      longRows,
+      summary,
+    };
+  }
+
+  // =========================================================================
+  // 4. UI 渲染
+  // =========================================================================
+  function updateControlBars() {
+    const cfg = getConfig();
+    $('qubitSettingsWrap').classList.toggle('hidden', cfg.inputType === 'conc');
+    $('btnViewRfu').classList.toggle('hidden', cfg.inputType === 'conc');
+    if (cfg.inputType === 'conc' && state.concViewMode === 'rfu') {
+      state.concViewMode = 'conc';
+      syncSegGroup('#concViewGroup', 'mode', state.concViewMode);
+    }
+
+    $('formulaText').textContent = `C = (F - ${cfg.blankSpec}) / (${cfg.stdSpec} - ${cfg.blankSpec}) × ${roundN(cfg.factor, 4)}`;
+    $('linearRangeText').textContent = `（线性参考：${roundN(cfg.minAssayNg / cfg.sampleVol, 2)} ~ ${roundN(cfg.factor, 1)} ng/µL）`;
+
+    const libOff = cfg.libMode === 'off';
+    $('libParamGrid').classList.toggle('hidden', libOff);
+    $('libRuleDesc').classList.toggle('hidden', libOff);
+    $('btnExportProtocolXlsx').classList.toggle('hidden', libOff);
+    $('libProtocolCard').classList.toggle('hidden', libOff);
+
+    if (!libOff) {
+      const orig = cfg.originalUl;
+      const dv = cfg.dnaVolUl;
+      const maxW = cfg.waterBins[cfg.waterBins.length - 1];
+      if (cfg.libMode === '10ng') {
+        const max2 = roundN((12 * (orig + maxW)) / (orig * 2), 1);
+        const max1 = roundN((12 * (orig + maxW)) / orig, 1);
+        $('libRuleDesc').innerHTML = `<strong>10 ng 档规则（目标 8–12 ng，每孔 DNA+补水 = ${dv} µL，原液 ${orig} µL 加水稀释）：</strong><br>
+          <code>&lt; 0.7</code> 重提/浓缩（标红）｜<code>0.7–1.43</code> 不稀释取 ${dv} µL + <strong>TTE 0.5 µL</strong>｜<code>1.43–2.0</code> 不稀释直接取 ${dv} µL｜<code>2.0–7.15</code> 加水后取 ${dv} µL｜<code>7.15–${max2}</code> 加水后取 2 µL + 补水 ${roundN(dv - 2, 1)} µL｜<code>${max2}–${max1}</code> 超高浓度取 1 µL + 补水 ${roundN(dv - 1, 1)} µL`;
+        $('exportHint').textContent = '推荐点绿色按钮：每个板 Sheet 自动包含「1~9行浓度 + 16~75行 6 步彩色 10ng 稀释表」，并附带 10ng方案说明 Sheet';
+      } else {
+        const lowC = roundN(20 / dv, 2);
+        const dirC = roundN(32 / dv, 2);
+        const midC = roundN(48 / dv, 2);
+        const max2 = roundN((48 * (orig + maxW)) / (orig * 2), 1);
+        const max1 = roundN((48 * (orig + maxW)) / orig, 1);
+        $('libRuleDesc').innerHTML = `<strong>40 ng 档规则（目标 32–48 ng，每孔 DNA+补水 = ${dv} µL，原液 ${orig} µL 加水稀释）：</strong><br>
+          <code>&lt; ${lowC}</code> &lt;20 ng 标红（建议重提/浓缩或切 10 ng 档）｜<code>${lowC}–${dirC}</code> 低投入不稀释取 ${dv} µL（TTE 0.5 µL）｜<code>${dirC}–${midC}</code> 不稀释直接取 ${dv} µL｜<code>${midC}–18.0</code> 加水后取 ${dv} µL｜<code>18.0–${max2}</code> 加水后取 2 µL + 补水 ${roundN(dv - 2, 1)} µL｜<code>${max2}–${max1}</code> 超高浓度取 1 µL + 补水 ${roundN(dv - 1, 1)} µL`;
+        $('exportHint').textContent = '推荐点绿色按钮：每个板 Sheet 自动包含「1~9行浓度 + 16~75行 6 步彩色 40ng 稀释表」，并附带 40ng方案说明 Sheet';
+      }
+    } else {
+      $('exportHint').textContent = '当前仅换算 Qubit DNA 浓度（不附加建库稀释步骤表）';
+    }
+  }
+
+  function syncSegGroup(selector, dataKey, val) {
+    document.querySelectorAll(`${selector} button`).forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset[dataKey] === val);
+    });
+  }
+
+  function rebuildPlatesFromFiles(preserveCustomNames = true) {
+    const cfg = getConfig();
+    const prevCustom = new Map();
+    if (preserveCustomNames) state.platesRaw.forEach((p) => { if (p.customName) prevCustom.set(p.id, p.customName); });
+
+    const extracted = [];
+    const skipped = [...state.skipped.filter((s) => s.fatal)];
+    const sortedFiles = [...state.rawFiles].sort((a, b) => naturalCompare(a.fileName, b.fileName));
+
+    for (const fRec of sortedFiles) {
+      const plates = extractPlatesFromFileRecord(fRec, cfg.nameMode);
+      if (!plates.length) skipped.push({ fileName: fRec.fileName, reason: '未检测到标准的 8×12 (A-H × 1-12) 矩阵' });
+      else {
+        for (const p of plates) {
+          if (prevCustom.has(p.id)) { p.customName = prevCustom.get(p.id); p.plateName = p.customName; }
+          extracted.push(p);
+        }
+      }
+    }
+
+    if (cfg.nameMode === 'auto') {
+      const labelFiles = new Map();
+      for (const p of extracted) {
+        if (!p.customName && p.nameSource === 'label') {
+          if (!labelFiles.has(p.plateName)) labelFiles.set(p.plateName, new Set());
+          labelFiles.get(p.plateName).add(p.sourceFile);
+        }
+      }
+      for (const p of extracted) {
+        if (!p.customName && p.nameSource === 'label' && (labelFiles.get(p.plateName)?.size || 0) > 1) {
+          p.plateName = p.fallbackFileName;
+        }
+      }
+    }
+
+    const seen = new Map();
+    for (const p of extracted) {
+      const base = p.plateName;
+      const cnt = (seen.get(base) || 0) + 1;
+      seen.set(base, cnt);
+      if (cnt > 1) p.plateName = `${base}_${cnt}`;
+    }
+
+    state.platesRaw = extracted;
+    renderSkipNotice(skipped);
+    recomputeAndRender();
+  }
+
+  function renderSkipNotice(skipped) {
+    const el = $('skipNotice');
+    if (!skipped.length) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    el.innerHTML = `<strong>以下 ${skipped.length} 个文件被跳过：</strong>` + skipped.map((s) => `${escapeHtml(s.fileName)}（${escapeHtml(s.reason)}）`).join('； ');
+  }
+
+  function recomputeAndRender() {
+    updateControlBars();
+    const cfg = getConfig();
+    if (!state.platesRaw.length) {
+      $('resultsArea').classList.add('hidden');
+      state.results = [];
+      return;
+    }
+
+    let bw = { wells: ['G12'] }, sw = { wells: ['H12'] };
+    if (cfg.inputType === 'rfu') {
+      bw = parseWellsSpec(cfg.blankSpec);
+      sw = parseWellsSpec(cfg.stdSpec);
+      if (bw.error) { showToast(`S0 孔位错误：${bw.error}`); return; }
+      if (sw.error) { showToast(`S1 孔位错误：${sw.error}`); return; }
+    }
+
+    state.results = state.platesRaw.map((p) => convertPlate(p, cfg, bw.wells, sw.wells));
+    if (state.activeIndex >= state.results.length) state.activeIndex = 0;
+
+    $('resultsArea').classList.remove('hidden');
+    renderKpis();
+    renderPlateTabs();
+    renderActivePlate();
+    renderLibrarySection();
+    renderQcTable();
+  }
+
+  function renderKpis() {
+    const cfg = getConfig();
+    const totalPlates = state.results.length;
+    let totalSamples = 0, totalWater = 0, totalLow = 0, totalFail = 0, passCnt = 0;
+    for (const r of state.results) {
+      if (r.qcStatus.startsWith('PASS') || r.qcStatus === 'DIRECT_CONC') passCnt++;
+      totalSamples += r.summary.Valid_Samples;
+      if (r.libProtocol) {
+        totalWater += r.libProtocol.waterTotal;
+        totalLow += r.libProtocol.stats.low;
+        totalFail += r.libProtocol.stats.fail;
+      } else {
+        totalFail += r.summary.Low_Or_Neg + r.summary.Above_Std + r.summary.OVER_Count;
+      }
+    }
+
+    $('kpiGrid').innerHTML = `
+      <div class="kpi">
+        <div class="k-label">已解析 96 孔板</div>
+        <div class="k-val">${totalPlates}</div>
+        <div class="k-sub">${cfg.inputType === 'rfu' ? `QC 通过 ${passCnt}/${totalPlates}` : '直接浓度模式'}</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">有效实测样本孔</div>
+        <div class="k-val">${totalSamples}</div>
+        <div class="k-sub">${cfg.inputType === 'rfu' && cfg.fillStdMean ? 'S0/S1 已自动用整板均值填充' : '不含标准品与空孔'}</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">${cfg.libMode !== 'off' ? `${cfg.libMode} 稀释总需水量` : '异常/超限孔'}</div>
+        <div class="k-val">${cfg.libMode !== 'off' ? `${(totalWater / 1000).toFixed(2)} mL` : totalFail}</div>
+        <div class="k-sub">${cfg.libMode !== 'off' ? `共 ${totalWater} µL（每孔原液 ${cfg.originalUl} µL）` : '含负值/超上限/OVER'}</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">${cfg.libMode !== 'off' ? '低投入 / 需重提浓缩孔' : '当前建库方案'}</div>
+        <div class="k-val" style="color:${totalFail ? '#b42318' : 'var(--primary)'}">${cfg.libMode !== 'off' ? `${totalLow} / ${totalFail}` : '未开启'}</div>
+        <div class="k-sub">${cfg.libMode !== 'off' ? `低投入(0.5µL酶) ${totalLow} · 标红处理 ${totalFail}` : '上方可切回 10ng / 40ng'}</div>
+      </div>
+    `;
+  }
+
+  function renderPlateTabs() {
+    $('plateTabs').innerHTML = state.results.map((r, i) => {
+      const dotCls = (r.qcStatus.startsWith('PASS') || r.qcStatus === 'DIRECT_CONC') ? 'dot-pass' : (r.qcStatus.startsWith('WARN') ? 'dot-warn' : 'dot-err');
+      return `<button type="button" class="plate-tab ${i === state.activeIndex ? 'active' : ''}" data-idx="${i}">
+        <span class="dot ${dotCls}"></span>${escapeHtml(r.plateName)}
+      </button>`;
+    }).join('');
+    $('plateTabs').querySelectorAll('.plate-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeIndex = parseInt(btn.dataset.idx, 10);
+        state.selectedWell = null;
+        state.activeWaterFilter = null;
+        renderPlateTabs();
+        renderActivePlate();
+        renderLibrarySection();
+        renderQcTable();
+      });
+    });
+  }
+
+  function heatColor(val, minV, maxV) {
+    if (!Number.isFinite(val) || maxV <= minV) return '#f2f7fb';
+    const ratio = Math.max(0, Math.min(1, (val - minV) / (maxV - minV)));
+    return `rgb(${Math.round(244 - ratio * 116)},${Math.round(250 - ratio * 52)},${Math.round(255 - ratio * 30)})`;
+  }
+
+  function renderActivePlate() {
+    const res = state.results[state.activeIndex];
+    if (!res) return;
+    const cfg = getConfig();
+
+    const pillCls = (res.qcStatus.startsWith('PASS') || res.qcStatus === 'DIRECT_CONC') ? 'pill-pass' : (res.qcStatus.startsWith('WARN') ? 'pill-warn' : 'pill-err');
+    if (cfg.inputType === 'rfu') {
+      const s0Txt = res.s0Rfu !== null ? res.s0Rfu.toFixed(1) : 'NA';
+      const s1Txt = res.s1Rfu !== null ? res.s1Rfu.toFixed(1) : 'NA';
+      const rTxt = res.s1S0Ratio !== null && Number.isFinite(res.s1S0Ratio) ? res.s1S0Ratio.toFixed(1) : 'NA';
+      $('plateMetaSummary').innerHTML = `
+        <span class="pill ${pillCls}">${escapeHtml(res.qcStatus)}</span>
+        <span style="margin-left:8px;">文件：<strong>${escapeHtml(res.sourceFile)}</strong></span>
+        <span style="margin-left:8px;">S0=<strong>${s0Txt}</strong> · S1=<strong>${s1Txt}</strong> · S1/S0=<strong>${rTxt}</strong></span>
+        ${res.metadata.Gain ? `<span style="margin-left:8px;">Gain=${escapeHtml(res.metadata.Gain)}</span>` : ''}
+        ${res.metadata.Temp ? `<span style="margin-left:8px;">温度=${escapeHtml(res.metadata.Temp)}</span>` : ''}
+        <span style="margin-left:8px;">均值=<strong>${res.summary.Mean_ng_uL}</strong> · 中位=<strong>${res.summary.Median_ng_uL}</strong> ng/µL</span>
+      `;
+    } else {
+      $('plateMetaSummary').innerHTML = `
+        <span class="pill pill-pass">已换算浓度表</span>
+        <span style="margin-left:8px;">文件：<strong>${escapeHtml(res.sourceFile)}</strong></span>
+        <span style="margin-left:8px;">均值=<strong>${res.summary.Mean_ng_uL}</strong> · 中位=<strong>${res.summary.Median_ng_uL}</strong> ng/µL</span>
+      `;
+    }
+
+    const okVals = Object.entries(res.concMatrix).filter(([w, v]) => v !== null && res.statusMatrix[w] === 'OK').map(([, v]) => v);
+    const minOk = okVals.length ? Math.min(...okVals) : 0;
+    const maxOk = okVals.length ? Math.max(...okVals) : 50;
+
+    let html = `<thead><tr><th>${escapeHtml(res.plateName)}</th>${COLS.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+    for (const rLet of ROWS) {
+      html += `<tr><th>${rLet}</th>`;
+      for (const cNum of COLS) {
+        const well = `${rLet}${cNum}`;
+        const st = res.statusMatrix[well];
+        const conc = res.concMatrix[well];
+        const raw = res.rawMatrix[well];
+        let cls = 'well-cell', styleAttr = '', display = '';
+
+        if (st === 'STD_S0' || st === 'STD_S1') {
+          cls += ' well-std';
+          const tag = st === 'STD_S0' ? 'S0' : 'S1';
+          if (state.concViewMode === 'rfu') display = `${tag}<span class="well-sub">${raw ?? ''}</span>`;
+          else if (conc !== null && conc !== undefined) display = `${conc.toFixed(cfg.decimals)}<span class="well-sub">${tag}·整板均值</span>`;
+          else display = `${tag}<span class="well-sub">${tag === 'S0' ? '0 ng' : `${roundN(cfg.stdConc * cfg.stdVol, 0)} ng`}</span>`;
+        } else if (st === 'OVER') {
+          cls += ' well-over';
+          display = 'OVER';
+        } else if (st === 'CK') {
+          cls += ' well-std';
+          display = 'CK';
+        } else if (st === 'EMPTY' || st === 'NON_NUM') {
+          cls += ' well-empty';
+          display = raw === null || raw === undefined || raw === '' ? '—' : escapeHtml(String(raw));
+        } else if (st === 'CURVE_ERROR') {
+          cls += ' well-above';
+          display = state.concViewMode === 'rfu' ? escapeHtml(String(raw ?? '')) : 'ERR';
+        } else {
+          if (st === 'LOW_OR_NEG') cls += ' well-neg';
+          else if (st === 'BELOW_LINEAR') cls += ' well-below';
+          else if (st === 'ABOVE_STD') cls += ' well-above';
+          else if (cfg.heatmap && conc !== null) styleAttr = ` style="background:${heatColor(conc, minOk, maxOk)};"`;
+          display = state.concViewMode === 'rfu' ? escapeHtml(String(raw ?? '')) : (conc !== null ? conc.toFixed(cfg.decimals) : '');
+        }
+        if (state.selectedWell === well) cls += ' selected';
+        html += `<td class="${cls}" data-well="${well}"${styleAttr}>${display}</td>`;
+      }
+      html += '</tr>';
+    }
+    html += '</tbody>';
+    $('matrixTable').innerHTML = html;
+    bindWellInteractions($('matrixTable'));
+
+    if (state.selectedWell) inspectWell(state.selectedWell);
+    else $('wellInspector').innerHTML = '<span>点击或悬停任意孔位，查看该孔荧光值、DNA 浓度以及完整的建库 6 步加样操作。</span>';
+  }
+
+  function renderLibrarySection() {
+    const res = state.results[state.activeIndex];
+    const cfg = getConfig();
+    if (!res || !res.libProtocol || cfg.libMode === 'off') return;
+    const lp = res.libProtocol;
+    const s = lp.stats;
+
+    $('libCardTitle').textContent = `${res.plateName} · ${cfg.libMode.toUpperCase()} 建库 6 步彩色稀释操作表（${cfg.originalUl} µL 原液 → ${cfg.dnaVolUl} µL 进反应）`;
+
+    const ngRange = lp.ngList.length ? `${Math.min(...lp.ngList).toFixed(1)}–${Math.max(...lp.ngList).toFixed(1)} ng` : '—';
+    const failTxt = lp.failedWells.length ? `<span style="color:#b42318;">需处理孔：<strong>${escapeHtml(lp.failedWells.join(', '))}</strong></span>` : '<span style="color:var(--pass-fg);">无重提/超限孔</span>';
+    $('libStatsBar').innerHTML = `
+      <div>
+        超高(1µl): <strong>${s.ultra}</strong> · 高(2µl): <strong>${s.high}</strong> · 中(${cfg.dnaVolUl}µl): <strong>${s.mid}</strong> · 直接取: <strong>${s.direct}</strong> · 低投入(0.5酶): <strong>${s.low}</strong> · 重提/过高: <strong style="color:${s.fail ? '#b42318' : 'inherit'}">${s.fail}</strong> · CK: <strong>${s.ck}</strong>
+      </div>
+      <div>
+        正常孔投入: <strong>${ngRange}</strong> · 本板稀释总水量: <strong>${lp.waterTotal} µL</strong> · ${failTxt}
+      </div>
+    `;
+
+    // 排枪按加水档位高亮筛选条（点一下只高亮这一档的孔！）
+    const sortedBins = Array.from(lp.waterCounts.entries()).sort((a, b) => {
+      const na = Number(a[0]), nb = Number(b[0]);
+      if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+      if (Number.isFinite(na)) return -1;
+      if (Number.isFinite(nb)) return 1;
+      return a[0].localeCompare(b[0]);
+    });
+
+    const filterHtml = [
+      '<span style="font-weight:700; color:var(--primary);">按加水档位高亮定位（方便逐档调枪加样）：</span>',
+      `<button type="button" class="bin-chip ${state.activeWaterFilter === null ? 'active' : ''}" data-bin="__ALL__" style="background:#fff;">全部显示</button>`,
+      ...sortedBins.map(([bk, cnt]) => {
+        const bg = WATER_COLOR_HEX[bk] ? `#${WATER_COLOR_HEX[bk]}` : '#fff';
+        const label = /^\d+$/.test(bk) ? `${bk} µL` : bk;
+        return `<button type="button" class="bin-chip ${state.activeWaterFilter === bk ? 'active' : ''}" data-bin="${escapeHtml(bk)}" style="background:${bg};">${escapeHtml(label)} <span style="opacity:.7">×${cnt}</span></button>`;
+      }),
+    ].join('');
+    $('binFilterBar').innerHTML = filterHtml;
+    $('binFilterBar').querySelectorAll('.bin-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const b = btn.dataset.bin;
+        state.activeWaterFilter = (b === '__ALL__' || state.activeWaterFilter === b) ? null : b;
+        renderLibrarySection();
+      });
+    });
+
+    const stepDefs = getStepBlockDefs(cfg);
+    const defsToShow = state.stepViewMode === 'all' ? stepDefs : stepDefs.filter((d) => d.key === state.stepViewMode);
+
+    $('libStepsContainer').innerHTML = defsToShow.map((def) => {
+      let tbl = `<div class="step-block"><div class="step-block-hdr"><span>${escapeHtml(def.title)}</span><button type="button" class="btn btn-outline btn-sm btn-copy-step" data-step="${def.key}">复制本表 (TSV)</button></div><div class="matrix-wrap"><table class="matrix"><thead><tr><th>${escapeHtml(res.plateName)}</th>${COLS.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+      for (const rLet of ROWS) {
+        tbl += `<tr><th>${rLet}</th>`;
+        for (const cNum of COLS) {
+          const well = `${rLet}${cNum}`;
+          const plan = lp.plans[well];
+          const v = plan[def.key];
+          let bg = '';
+          if (def.key === 'water') {
+            bg = WATER_COLOR_HEX[v] ? `#${WATER_COLOR_HEX[v]}` : '';
+          } else if (def.key === 'take' || def.key === 'topup') {
+            if (plan.isUltra) bg = `#${TIER_SPECIAL_HEX.ULTRA}`;
+            else if (v === 'CK') bg = `#${TIER_SPECIAL_HEX.CK}`;
+            else if (v === '需复核' || v === '错误值') bg = `#${TIER_SPECIAL_HEX.FAIL}`;
+          } else if (def.key === 'tte') {
+            if (v === 0.5) bg = `#${TIER_SPECIAL_HEX.LOW}`;
+            else if (v === 'CK') bg = `#${TIER_SPECIAL_HEX.CK}`;
+            else if (v === '—') bg = `#${TIER_SPECIAL_HEX.FAIL}`;
+          } else if (def.key === 'tier') {
+            bg = plan.tierHex ? `#${plan.tierHex}` : '';
+          } else if (def.key === 'ng' && v === 'CK') {
+            bg = `#${TIER_SPECIAL_HEX.CK}`;
+          }
+
+          let cls = 'well-cell';
+          if (state.activeWaterFilter !== null) {
+            if (String(plan.water) === state.activeWaterFilter) cls += ' bin-hit';
+            else cls += ' dimmed';
+          }
+          if (state.selectedWell === well) cls += ' selected';
+          const disp = (def.key === 'ng' && typeof v === 'number') ? v.toFixed(1) : escapeHtml(String(v));
+          tbl += `<td class="${cls}" data-well="${well}" style="${bg ? `background:${bg};` : ''}">${disp}</td>`;
+        }
+        tbl += '</tr>';
+      }
+      tbl += '</tbody></table></div></div>';
+      return tbl;
+    }).join('');
+
+    $('libStepsContainer').querySelectorAll('table.matrix').forEach(bindWellInteractions);
+    $('libStepsContainer').querySelectorAll('.btn-copy-step').forEach((btn) => {
+      btn.addEventListener('click', () => copyStepTable(btn.dataset.step));
+    });
+  }
+
+  function bindWellInteractions(tableEl) {
+    tableEl.querySelectorAll('td.well-cell').forEach((td) => {
+      const well = td.dataset.well;
+      td.addEventListener('mouseenter', () => { if (!state.selectedWell) inspectWell(well); });
+      td.addEventListener('click', () => {
+        state.selectedWell = state.selectedWell === well ? null : well;
+        document.querySelectorAll('td.well-cell.selected').forEach((x) => x.classList.remove('selected'));
+        if (state.selectedWell) {
+          document.querySelectorAll(`td.well-cell[data-well="${well}"]`).forEach((x) => x.classList.add('selected'));
+        }
+        inspectWell(well);
+      });
+    });
+  }
+
+  function inspectWell(well) {
+    const res = state.results[state.activeIndex];
+    if (!res) return;
+    const cfg = getConfig();
+    const st = res.statusMatrix[well];
+    const conc = res.concMatrix[well];
+    const raw = res.rawMatrix[well];
+    let libHtml = '';
+    if (res.libProtocol && res.libProtocol.plans[well]) {
+      const p = res.libProtocol.plans[well];
+      libHtml = `<span>｜<strong>${cfg.libMode} 建库方案</strong>（${escapeHtml(p.tier)}）：步骤1 向 ${cfg.originalUl}µL 原液加水 <strong>${p.water} µL</strong> → 步骤2 取 <strong>${p.take} µL</strong> + 步骤3 补水 <strong>${p.topup} µL</strong> → 投入 <strong>${p.ng} ng</strong> · TTE <strong>${p.tte} µL</strong></span>`;
+    }
+    const rfuHtml = cfg.inputType === 'rfu' ? `<span>荧光：<strong>${raw ?? '—'}</strong></span>` : '';
+    $('wellInspector').innerHTML = `
+      <span>板号：<strong>${escapeHtml(res.plateName)}</strong></span>
+      <span>孔位：<strong>${well}</strong></span>
+      ${rfuHtml}
+      <span>浓度：<strong>${conc !== null && conc !== undefined ? `${conc.toFixed(cfg.decimals)} ng/µL` : '—'}</strong></span>
+      ${libHtml}
+    `;
+  }
+
+  function renderQcTable() {
+    const cfg = getConfig();
+    const cols = [
+      ['Plate', '板号'],
+      ['Source_File', '源文件'],
+      ['S0_RFU', 'S0 荧光'],
+      ['S1_RFU', 'S1 荧光'],
+      ['S1_S0_Ratio', 'S1/S0'],
+      ['Gain', 'Gain'],
+      ['Valid_Samples', '有效孔'],
+      ['Mean_ng_uL', '均值浓度'],
+      ['Median_ng_uL', '中位浓度'],
+      ...(cfg.libMode !== 'off' ? [
+        ['Dilute_Water_Total_uL', '稀释总水量(µL)'],
+        ['Low_Input_Wells', '低投入孔'],
+        ['Redo_Or_High_Wells', '重提/过高孔'],
+      ] : [
+        ['Low_Or_Neg', '<=0孔'],
+        ['Above_Std', '超标孔'],
+      ]),
+      ['QC_Status', '质控状态'],
+    ];
+
+    let html = `<thead><tr>${cols.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>`;
+    state.results.forEach((r, idx) => {
+      const qc = String(r.summary.QC_Status);
+      const pill = (qc.startsWith('PASS') || qc === 'DIRECT_CONC') ? 'pill-pass' : (qc.startsWith('WARN') ? 'pill-warn' : 'pill-err');
+      html += `<tr data-idx="${idx}" class="${idx === state.activeIndex ? 'active-row' : ''}" style="cursor:pointer;">`;
+      for (const [k] of cols) {
+        if (k === 'QC_Status') html += `<td><span class="pill ${pill}">${escapeHtml(qc)}</span></td>`;
+        else html += `<td>${escapeHtml(r.summary[k] ?? '')}</td>`;
+      }
+      html += '</tr>';
+    });
+    html += '</tbody>';
+    $('qcTable').innerHTML = html;
+    $('qcTable').querySelectorAll('tbody tr').forEach((tr) => {
+      tr.addEventListener('click', () => {
+        state.activeIndex = parseInt(tr.dataset.idx, 10);
+        state.selectedWell = null;
+        state.activeWaterFilter = null;
+        renderPlateTabs();
+        renderActivePlate();
+        renderLibrarySection();
+        renderQcTable();
+        $('plateTabs').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+  }
+
+  // =========================================================================
+  // 5. 文件导入、复制、导出与内置脱敏示例
+  // =========================================================================
+  async function handleFiles(fileList) {
+    const allIncoming = Array.from(fileList || []).filter((f) => {
+      const name = f.name || '';
+      return !(name.startsWith('.') || name.startsWith('~$'));
+    });
+    const xlsFiles = allIncoming.filter((f) => /\.xls$/i.test(f.name || ''));
+    const files = allIncoming.filter((f) => /\.(xlsx|csv|tsv|txt)$/i.test(f.name || ''));
+    for (const xf of xlsFiles) {
+      state.skipped.push({ fileName: xf.name, reason: '旧版 .xls 格式不支持浏览器直读，请在 Excel 中另存为 .xlsx 或 .csv', fatal: true });
+    }
+    if (!files.length) {
+      if (xlsFiles.length) rebuildPlatesFromFiles(true);
+      showToast(xlsFiles.length ? '检测到旧版 .xls 文件，请先在 Excel 中另存为 .xlsx 或 .csv' : '未检测到支持的表格文件 (.xlsx / .csv / .tsv / .txt)');
+      return;
+    }
+
+    let added = 0;
+    for (const file of files) {
+      try {
+        const sheets = /\.xlsx$/i.test(file.name)
+          ? await parseXlsxFile(await file.arrayBuffer())
+          : parseDelimitedText(await file.text(), file.name);
+        const existIdx = state.rawFiles.findIndex((x) => x.fileName === file.name);
+        if (existIdx >= 0) state.rawFiles[existIdx] = { fileName: file.name, sheets };
+        else state.rawFiles.push({ fileName: file.name, sheets });
+        added++;
+      } catch (err) {
+        state.skipped.push({ fileName: file.name, reason: `读取失败: ${err.message}`, fatal: true });
+      }
+    }
+    rebuildPlatesFromFiles(true);
+    showToast(`已成功导入 ${added} 个文件，共识别 ${state.platesRaw.length} 块 96 孔板`);
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function rowsToCsv(rows) {
+    if (!rows.length) return '';
+    const keys = Object.keys(rows[0]);
+    const esc = (v) => {
+      const s = v === null || v === undefined ? '' : String(v);
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    return '\uFEFF' + [keys.map(esc).join(','), ...rows.map((r) => keys.map((k) => esc(r[k])).join(','))].join('\r\n');
+  }
+
+  function todayTag() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`;
+  }
+
+  async function copyStepTable(stepKey) {
+    const res = state.results[state.activeIndex];
+    if (!res || !res.libProtocol) return;
+    const lines = [[res.plateName, ...COLS].join('\t')];
+    for (const rLet of ROWS) {
+      const cells = [rLet];
+      for (const cNum of COLS) {
+        const v = res.libProtocol.plans[`${rLet}${cNum}`][stepKey];
+        cells.push(stepKey === 'ng' && typeof v === 'number' ? v.toFixed(1) : String(v));
+      }
+      lines.push(cells.join('\t'));
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      showToast('已复制该步骤 96 孔矩阵，可直接 Ctrl+V 贴进 Excel');
+    } catch {
+      showToast('复制失败，请检查浏览器剪贴板权限');
+    }
+  }
+
+  // 内置脱敏合成的 Tecan Spark 示例（含 Plate layout，便于体验自动过滤与完整 10ng/40ng 分档）
+  const DEMO_SPARK_PLATE = `Method name: Qubit_dsDNA_BR,,,,,,,,,,,,
+Application: SparkControl,,,,V2.3,,,,,,,,
+Plate,,,,[GRE96fb_µClear] - Greiner 96 Flat Black,,,,,,,,
+Name,,,,GRE96fb_µClear,,,,,,,,
+Plate layout,,,,,,,,,,,,
+Plate area,,,,A1-H12,,,,,,,,
+<>,1,2,3,4,5,6,7,8,9,10,11,12
+A,None,None,None,None,None,None,None,None,None,None,None,None
+B,None,None,None,None,None,None,None,None,None,None,None,None
+C,None,None,None,None,None,None,None,None,None,None,None,None
+D,None,None,None,None,None,None,None,None,None,None,None,None
+E,None,None,None,None,None,None,None,None,None,None,None,None
+F,None,None,None,None,None,None,None,None,None,None,None,None
+G,None,None,None,None,None,None,None,None,None,None,None,None
+H,None,None,None,None,None,None,None,None,None,None,None,None
+Mode,Fluorescence Top Reading,,,,,,,,,,,
+Name,Demo-Plate-1,,,,,,,,,,,
+Gain,,,,90,Optimal,,,,,,,
+Start Time,,,,2026-01-15 10:00:00,,,,,,,,
+Temperature,,,,25.0,°C,,,,,,,
+<>,1,2,3,4,5,6,7,8,9,10,11,12
+A,2980,1480,4230,2230,780,1730,1980,2480,3480,5230,7480,2730
+B,1855,1355,2605,1605,2105,1230,2355,1980,1730,4480,2480,2230
+C,2230,3605,3105,2730,3980,2605,2480,18480,2480,3355,2855,2105
+D,1605,2855,1730,1855,4355,2855,1605,1230,2480,2105,3605,1230
+E,2480,2730,6230,2480,5980,1480,2230,3730,3480,1855,2855,1480
+F,2980,2230,2105,3355,1730,2230,905,4605,2730,4355,6480,1980
+G,7480,1605,3105,1980,1480,1680,5105,2480,3605,605,8480,480
+H,7980,3730,3105,470,2980,3105,2105,4480,3730,4730,2980,50480`;
+
+  // =========================================================================
+  // 6. 事件绑定
+  // =========================================================================
+  const dz = $('dropzone');
+  $('btnPickFiles').addEventListener('click', (e) => { e.stopPropagation(); $('fileInput').click(); });
+  $('btnPickFolder').addEventListener('click', (e) => { e.stopPropagation(); $('folderInput').click(); });
+  dz.addEventListener('click', () => $('fileInput').click());
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+  $('fileInput').addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
+  $('folderInput').addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
+
+  document.querySelectorAll('#inputTypeGroup button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.inputType = btn.dataset.type;
+      syncSegGroup('#inputTypeGroup', 'type', state.inputType);
+      recomputeAndRender();
+    });
+  });
+
+  document.querySelectorAll('#libModeGroup button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.libMode = btn.dataset.lib;
+      state.activeWaterFilter = null;
+      syncSegGroup('#libModeGroup', 'lib', state.libMode);
+      recomputeAndRender();
+    });
+  });
+
+  document.querySelectorAll('#concViewGroup button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.concViewMode = btn.dataset.mode;
+      syncSegGroup('#concViewGroup', 'mode', state.concViewMode);
+      renderActivePlate();
+    });
+  });
+
+  document.querySelectorAll('#stepViewGroup button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.stepViewMode = btn.dataset.step;
+      syncSegGroup('#stepViewGroup', 'step', state.stepViewMode);
+      renderLibrarySection();
+    });
+  });
+
+  $('selKit').addEventListener('change', () => {
+    const k = $('selKit').value;
+    if (KIT_PRESETS[k]) {
+      $('inpStdConc').value = KIT_PRESETS[k].stdConc;
+      $('inpStdVol').value = KIT_PRESETS[k].stdVol;
+    }
+    recomputeAndRender();
+  });
+
+  ['inpStdConc', 'inpStdVol', 'inpSampleVol', 'inpBlankWell', 'inpStdWell', 'inpDecimals',
+    'chkFillStdMean', 'chkClipZero', 'chkHeatmap', 'inpOrigUl', 'inpDnaVolUl', 'selWaterBinsPreset'].forEach((id) => {
+    $(id).addEventListener('input', () => {
+      if (id === 'inpStdConc' || id === 'inpStdVol') {
+        const sc = parseFloat($('inpStdConc').value);
+        const sv = parseFloat($('inpStdVol').value);
+        if (sc === 100 && sv === 10) $('selKit').value = 'br';
+        else if (sc === 10 && sv === 10) $('selKit').value = 'hs';
+        else $('selKit').value = 'custom';
+      }
+      state.activeWaterFilter = null;
+      recomputeAndRender();
+    });
+    $(id).addEventListener('change', () => { state.activeWaterFilter = null; recomputeAndRender(); });
+  });
+
+  $('selNameMode').addEventListener('change', () => rebuildPlatesFromFiles(false));
+
+  $('btnLoadDemo').addEventListener('click', () => {
+    state.inputType = 'rfu';
+    syncSegGroup('#inputTypeGroup', 'type', 'rfu');
+    state.rawFiles = [{ fileName: 'demo_spark_plate.csv', sheets: parseDelimitedText(DEMO_SPARK_PLATE, 'demo_spark_plate.csv') }];
+    state.skipped = [];
+    state.activeIndex = 0;
+    state.activeWaterFilter = null;
+    rebuildPlatesFromFiles(false);
+    showToast('已加载 Demo-Plate-1 示例板（可切换上方 40ng / 10ng 对比查看）');
+  });
+
+  $('btnClearAll').addEventListener('click', () => {
+    state.rawFiles = [];
+    state.platesRaw = [];
+    state.results = [];
+    state.skipped = [];
+    state.activeIndex = 0;
+    state.selectedWell = null;
+    state.activeWaterFilter = null;
+    renderSkipNotice([]);
+    recomputeAndRender();
+    showToast('已清空所有数据');
+  });
+
+  $('btnOpenPaste').addEventListener('click', () => { $('pasteModal').classList.add('open'); $('pasteTextarea').focus(); });
+  $('btnCancelPaste').addEventListener('click', () => $('pasteModal').classList.remove('open'));
+  $('pasteModal').addEventListener('click', (e) => { if (e.target === $('pasteModal')) $('pasteModal').classList.remove('open'); });
+  $('btnConfirmPaste').addEventListener('click', () => {
+    const txt = $('pasteTextarea').value.trim();
+    if (!txt) { showToast('请先粘贴数据'); return; }
+    const fname = `Pasted_${state.rawFiles.length + 1}.tsv`;
+    state.rawFiles.push({ fileName: fname, sheets: parseDelimitedText(txt, fname) });
+    $('pasteModal').classList.remove('open');
+    $('pasteTextarea').value = '';
+    rebuildPlatesFromFiles(true);
+    showToast(`解析完成，当前共 ${state.platesRaw.length} 块板`);
+  });
+
+  $('btnRenamePlate').addEventListener('click', () => {
+    const p = state.platesRaw[state.activeIndex];
+    if (!p) return;
+    const next = prompt('请输入新的板号名称：', p.plateName);
+    if (next && next.trim()) { p.plateName = next.trim(); p.customName = p.plateName; recomputeAndRender(); showToast(`已重命名为 ${p.plateName}`); }
+  });
+
+  $('btnDeletePlate').addEventListener('click', () => {
+    if (!state.platesRaw.length) return;
+    const removed = state.platesRaw.splice(state.activeIndex, 1)[0];
+    if (state.activeIndex >= state.platesRaw.length) state.activeIndex = Math.max(0, state.platesRaw.length - 1);
+    recomputeAndRender();
+    showToast(`已移除 ${removed.plateName}`);
+  });
+
+  $('btnCopyMatrix').addEventListener('click', async () => {
+    const res = state.results[state.activeIndex];
+    if (!res) return;
+    const cfg = getConfig();
+    const lines = [[res.plateName, ...COLS].join('\t')];
+    for (const rLet of ROWS) {
+      const cells = [rLet];
+      for (const cNum of COLS) {
+        const w = `${rLet}${cNum}`;
+        const st = res.statusMatrix[w];
+        const v = res.concMatrix[w];
+        cells.push(st === 'OVER' ? 'OVER' : (v === null || v === undefined ? '' : v.toFixed(cfg.decimals)));
+      }
+      lines.push(cells.join('\t'));
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      showToast(`已复制 ${res.plateName} 的浓度矩阵`);
+    } catch { showToast('复制失败'); }
+  });
+
+  $('btnExportProtocolXlsx').addEventListener('click', () => {
+    if (!state.results.length) return;
+    const cfg = getConfig();
+    const bytes = buildStyledXlsx(state.results, cfg, true);
+    downloadBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `DNA_Conc_and_${cfg.libMode}_Dilution_${todayTag()}.xlsx`);
+    showToast(`已导出完整 ${cfg.libMode} 建库稀释方案 Excel（共 ${state.results.length} 块板）`);
+  });
+
+  $('btnExportConcXlsx').addEventListener('click', () => {
+    if (!state.results.length) return;
+    const cfg = getConfig();
+    const bytes = buildStyledXlsx(state.results, cfg, false);
+    downloadBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `DNA_Concentration_Only_${todayTag()}.xlsx`);
+    showToast(`已导出浓度汇总 Excel（共 ${state.results.length} 块板）`);
+  });
+
+  $('btnExportLongCsv').addEventListener('click', () => {
+    if (!state.results.length) return;
+    const allLong = state.results.flatMap((r) => r.longRows);
+    downloadBlob(new Blob([rowsToCsv(allLong)], { type: 'text/csv;charset=utf-8' }), `DNA_Conc_Dilution_Long_${todayTag()}.csv`);
+    showToast('已导出长表 CSV');
+  });
+
+  $('btnExportQcCsv').addEventListener('click', () => {
+    if (!state.results.length) return;
+    downloadBlob(new Blob([rowsToCsv(state.results.map((r) => r.summary))], { type: 'text/csv;charset=utf-8' }), `QC_Summary_${todayTag()}.csv`);
+    showToast('已导出质控汇总 CSV');
+  });
+
+  updateControlBars();
+})();
+</script>
+</body>
+</html>
